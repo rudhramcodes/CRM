@@ -368,9 +368,8 @@ export const monthlyReport = async (req, res, next) => {
 
 export const bulkImport = async (req, res, next) => {
   try {
-    if (!req.file) {
-      return ApiResponse.error(res, 400, 'Please upload a CSV file');
-    }
+    // JSON rows: [{ employee, date, clockIn, clockOut, status }]
+    if (!Array.isArray(req.body.records) || !req.body.records.length) throw ApiError.badRequest('Send records: a list of rows to import');
     const result = await attendanceService.bulkImport(req.body.records || [], req.user._id);
     ApiResponse.success(res, 200, result, `Import complete: ${result.imported} imported, ${result.skipped} skipped`);
   } catch (error) {
