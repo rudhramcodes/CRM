@@ -49,7 +49,7 @@ const ALL_COMMANDS = [
   { id: 'users', title: 'Team & User Management', category: 'Administration', path: '/users', icon: Users, roles: ['super_admin', 'admin'] },
   { id: 'settings', title: 'Workspace Settings', category: 'Administration', path: '/settings', icon: Settings, roles: ['super_admin', 'admin', 'manager', 'employee'] },
   // Quick Actions
-  { id: 'action-lead', title: 'Create New Lead', category: 'Quick Actions', path: '/leads/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'manager', 'employee'], badge: 'Action' },
+  { id: 'action-lead', title: 'Create New Lead', category: 'Quick Actions', path: '/leads/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'manager'], badge: 'Action' },
   { id: 'action-client', title: 'Add New Client', category: 'Quick Actions', path: '/clients/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'manager'], badge: 'Action' },
   { id: 'action-invoice', title: 'Generate New Invoice', category: 'Quick Actions', path: '/invoices/new', icon: PlusCircle, roles: ['super_admin', 'admin'], badge: 'Action' },
   { id: 'action-quotation', title: 'Create New Quotation', category: 'Quick Actions', path: '/quotations/new', icon: PlusCircle, roles: ['super_admin', 'admin'], badge: 'Action' },
@@ -67,7 +67,9 @@ export default function CommandPalette({ isOpen, onClose }) {
   const allowedCommands = useMemo(() => {
     if (!user) return [];
     return ALL_COMMANDS.filter(
-      (cmd) => cmd.roles.includes(user.role) && (!cmd.payrollOnly || canAccessPayroll(user)),
+      (cmd) => cmd.roles.includes(user.role) && (!cmd.payrollOnly || canAccessPayroll(user))
+        // Same rule as the server: employees open Leads only with a read-only grant.
+        && (cmd.path !== '/leads' || user.role !== 'employee' || user.readOnlyModules?.includes('leads')),
     );
   }, [user]);
 

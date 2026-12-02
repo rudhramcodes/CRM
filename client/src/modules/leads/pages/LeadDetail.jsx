@@ -26,10 +26,12 @@ import {
   useGetLeadByIdQuery,
   useUpdateLeadMutation,
   useAddLeadNoteMutation,
+  useRestoreLeadMutation,
 } from '../../../services/leadApi';
 import LeadStatusBadge from '../components/LeadStatusBadge';
 import LeadForm from '../components/LeadForm';
 import LeadCommunityGroupModal from '../components/LeadCommunityGroupModal';
+import useConvertConfirm from '../components/useConvertConfirm';
 import Button from '../../../components/ui/Button';
 import Modal from '../../../components/ui/Modal';
 import EmptyState from '../../../components/ui/EmptyState';
@@ -58,6 +60,8 @@ export default function LeadDetail() {
   const { data: leadData, isLoading, error, refetch } = useGetLeadByIdQuery(id);
   const [updateLead, { isLoading: isUpdating }] = useUpdateLeadMutation();
   const [addNote, { isLoading: isAddingNote }] = useAddLeadNoteMutation();
+  const [confirmConvert, convertDialog] = useConvertConfirm();
+  const [restoreLead, { isLoading: isRestoring }] = useRestoreLeadMutation();
 
   const lead = leadData?.data?.lead;
 
@@ -67,7 +71,13 @@ export default function LeadDetail() {
     }
   }, [lead, dispatch]);
 
-  const executeStatusChange = async (newStatus) => {
+  // Every stage change ends here (dropdown, Convert button, community modal), so the conversion confirm lives here.
+  const executeStatusChange = (newStatus) =>
+    newStatus === 'won' && lead?.status !== 'won'
+      ? confirmConvert(lead, () => applyStatusChange(newStatus))
+      : applyStatusChange(newStatus);
+
+  const applyStatusChange = async (newStatus) => {
     try {
       await updateLead({ id, status: newStatus }).unwrap();
       if (newStatus === 'won') {
@@ -158,7 +168,17 @@ export default function LeadDetail() {
   const sourceLabel = LEAD_SOURCES.find((s) => s.value === lead?.source)?.label || lead?.source || 'Other';
   const brandMeta = lead?.brand ? BRAND_METAS[lead.brand] : null;
   const brandObj = LEAD_BRANDS.find((b) => b.value === lead?.brand);
-  const canManage = canWriteModule(user, 'leads') && ['super_admin', 'admin', 'manager', 'employee'].includes(user.role);
+  // A deleted lead (only admins can open one) is read-only until it's restored.
+  const canManage = canWriteModule(user, 'leads') && ['super_admin', 'admin', 'manager', 'employee'].includes(user.role) && !lead?.isDeleted;
+  const canRestore = lead?.isDeleted && ['super_admin', 'admin'].includes(user.role);
+  const restore = async () => {
+    try {
+      await restoreLead(lead._id).unwrap();
+      toast.success('Lead restored');
+    } catch (err) {
+      toast.error(err?.data?.message || "Couldn't restore the lead");
+    }
+  };
 
   // Clean phone number for whatsapp link
   const rawPhone = lead?.phone?.replace(/[^\d]/g, '') || '';
@@ -193,6 +213,20 @@ export default function LeadDetail() {
 
   return (
     <div className="space-y-4 sm:space-y-6 max-w-5xl pb-16">
+      {convertDialog}
+      {lead.isDeleted && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div>
+            <p className="text-sm font-semibold text-red-900">This lead was deleted</p>
+            <p className="text-xs text-red-700">Restoring puts it back in the pipeline with its notes and client ID.</p>
+          </div>
+          {canRestore && (
+            <Button size="sm" onClick={restore} loading={isRestoring} className="rounded-xl text-xs font-semibold">
+              Confirm restore
+            </Button>
+          )}
+        </div>
+      )}
       {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <button
@@ -207,7 +241,8 @@ export default function LeadDetail() {
           {/* Quick Stage Selector Dropdown */}
           {canManage && (
             <div className="col-span-1 sm:w-auto">
-              <Select value={lead.status} onValueChange={handleStatusChange}>
+              {/* Won is final: the server refuses any other stage. */}
+              <Select value={lead.status} disabled={lead.status === 'won'} onValueChange={handleStatusChange}>
                 <SelectTrigger className="h-9 w-full sm:w-auto gap-2 text-xs font-semibold rounded-xl bg-white border-zinc-200/90 shadow-2xs justify-between">
                   <LeadStatusBadge status={lead.status} />
                 </SelectTrigger>

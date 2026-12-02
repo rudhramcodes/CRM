@@ -3,10 +3,15 @@ import logger from '../../utils/logger.js';
 import * as leadRepository from './lead.repository.js';
 import * as clientRepository from '../clients/client.repository.js';
 import Client from '../clients/client.model.js';
+import Invoice from '../invoices/invoice.model.js';
+import Meeting from '../meetings/meeting.model.js';
+import Payment from '../payments/payment.model.js';
+import Project from '../projects/project.model.js';
+import Quotation from '../quotations/quotation.model.js';
 import * as notificationService from '../notifications/notification.service.js';
 import generateClientId from '../../utils/generateClientId.js';
 import * as XLSX from 'xlsx';
-import { LEAD_STATUS, LEAD_BRANDS } from '../../constants/index.js';
+import { LEAD_STATUS, LEAD_BRANDS, ROLES } from '../../constants/index.js';
 import { sendClientOnboardingEmail, sendNewLeadEmail } from '../../services/emailService.js';
 
 
@@ -67,8 +72,27 @@ const parseDate = (value) => {
   return isNaN(d.getTime()) ? null : d;
 };
 
+// Staff create and edit only: a repeat website inquiry must never be lost to this check.
+export const assertPhoneFree = async (phone, excludeId) => {
+  const other = await leadRepository.findByPhone(phone, excludeId);
+  if (other) {
+    const message = `${other.name} already has this phone number`;
+    throw new ApiError(409, message, [{ field: 'phone', message }]);
+  }
+};
+
+// Only admins may see and restore deleted leads.
+const isAdmin = (user) => [ROLES.SUPER_ADMIN, ROLES.ADMIN].includes(user?.role);
+
 export const createLead = async (data, user) => {
   const existing = await leadRepository.findByEmail(data.email);
+  if (existing?.isDeleted) {
+    // A deleted lead still holds its email (unique index); admins get its id so the apps can offer Restore.
+    const message = 'A deleted lead has this email';
+    throw new ApiError(409, message, [
+      { field: 'email', message, ...(isAdmin(user) && { deletedLeadId: String(existing._id) }) },
+    ]);
+  }
   if (existing) {
     throw ApiError.conflict('A lead with this email already exists');
   }
@@ -146,7 +170,12 @@ export const createLead = async (data, user) => {
   }
 
   const { default: User } = await import('../auth/auth.model.js');
-  const allUsers = await User.find({ isActive: true }).select('_id email role');
+  // Only people who can open leads: staff, minus employees without a leads grant (never client accounts).
+  const allUsers = await User.find({
+    isActive: true,
+    role: { $ne: 'client' },
+    $or: [{ role: { $ne: 'employee' } }, { readOnlyModules: 'leads' }],
+  }).select('_id email role');
   const recipientIds = allUsers
     .map((u) => String(u._id))
     .filter((uid) => uid !== String(user._id) || data.source === 'website');
@@ -200,8 +229,10 @@ export const getLeads = async (query) => {
   );
 };
 
-export const getLeadById = async (id) => {
-  const lead = await leadRepository.findById(id);
+export const getLeadById = async (id, user) => {
+  // Admins can open a deleted lead (isDeleted: true) to restore it; everyone else gets 404.
+  const lead = (await leadRepository.findById(id))
+    || (isAdmin(user) ? await leadRepository.findById(id, true) : null);
   if (!lead) {
     throw ApiError.notFound('Lead not found');
   }
@@ -227,7 +258,24 @@ export const updateLead = async (id, data, user) => {
     }
   }
 
+  // The venture is fixed at creation: the client ID is coded from it. Only an old lead without one may get one.
+  if (data.brand && lead.brand && data.brand !== lead.brand) {
+    throw ApiError.badRequest("A lead's venture can't change after it's created.");
+  }
+
+  // Checked only when the number changes, so leads that already share a phone stay editable.
+  if (data.phone && leadRepository.phoneKey(data.phone) !== leadRepository.phoneKey(lead.phone)) {
+    await assertPhoneFree(data.phone, id);
+  }
+
+  // Edit forms resend the current stage, so only a real move to won converts and announces it.
+  const converting = data.status === 'won' && lead.status !== 'won';
+
   if (data.status && data.status !== lead.status) {
+    // Won is final: the client is active and the welcome email has gone out, neither can be undone.
+    if (lead.status === 'won') {
+      throw ApiError.badRequest("A won lead can't change stage. It has already been converted to a client.");
+    }
     if (data.status === 'lost' && lead.status === 'new') {
       throw ApiError.badRequest('Cannot mark lead as lost without contacting them first. Please contact the lead before marking as lost.');
     }
@@ -292,6 +340,8 @@ export const updateLead = async (id, data, user) => {
       data.convertedAt = new Date();
     }
 
+    // A lead leaving "lost" drops its old reason, so a later loss starts from a blank one.
+    if (lead.status === 'lost') data.lostReason = null;
     data.statusChangedAt = new Date();
     data.statusChangedBy = user._id;
   }
@@ -364,7 +414,7 @@ export const updateLead = async (id, data, user) => {
 
   const updated = await leadRepository.updateById(id, data);
 
-  if (data.status === 'won') {
+  if (converting) {
     const { default: User } = await import('../auth/auth.model.js');
     const allMembers = await User.find({ isActive: true, role: { $ne: 'client' } }).select('_id');
     const memberIds = allMembers
@@ -406,14 +456,86 @@ export const deleteLead = async (id) => {
     throw ApiError.notFound('Lead not found');
   }
 
+  // A won lead is a client's history: it stays (same rule as its stage, which is final).
+  if (lead.status === 'won') {
+    throw ApiError.badRequest("A won lead can't be deleted. It has already been converted to a client.");
+  }
+
   await leadRepository.deleteById(id);
+  await removeUnusedClient(lead);
+};
+
+// Anything that makes a client worth keeping once its lead is gone.
+const CLIENT_USERS = [Invoice, Meeting, Payment, Project, Quotation];
+
+// Every new lead gets an inactive client at once. When the lead is deleted, that client goes too,
+// unless it was activated, came from elsewhere, or is used by any record. The lead stays deleted either way.
+export const removeUnusedClient = async (lead) => {
+  try {
+    const clientRef = lead.convertedToClient?._id || lead.convertedToClient;
+    if (!clientRef) return;
+    const client = await clientRepository.findById(clientRef);
+    if (!client || client.status !== 'inactive' || String(client.convertedFrom || '') !== String(lead._id)) return;
+    const used = await Promise.all(CLIENT_USERS.map((Model) => Model.exists({ client: client._id })));
+    if (used.some(Boolean)) return;
+    await clientRepository.deleteById(client._id);
+  } catch (err) {
+    logger.warn(`[lead-delete] Removing unused client failed: ${err.message}`);
+  }
+};
+
+export const restoreLead = async (id, user) => {
+  const lead = await leadRepository.findById(id, true);
+  if (!lead) {
+    throw ApiError.notFound('Deleted lead not found');
+  }
+  // Deleted leads don't count for the duplicate-phone check, so another lead may have taken the number since.
+  await assertPhoneFree(lead.phone, lead._id);
+  // Its unused client was removed on delete: give it one again, keeping the old client ID when it's still free.
+  if (!lead.convertedToClient) {
+    let client = await clientRepository.findByEmail(lead.email);
+    if (!client) {
+      const brand = lead.brand || 'panigrahna';
+      const base = {
+        brand,
+        companyName: lead.company || `${lead.name}'s Company`,
+        contactPerson: lead.name,
+        email: lead.email,
+        phone: lead.phone || null,
+        status: 'inactive',
+        convertedFrom: lead._id,
+        createdBy: user._id,
+      };
+      client = await clientRepository.create({ ...base, clientId: lead.clientId || (await generateClientId(brand)) })
+        .catch(async (err) => {
+          if (err.code !== 11000) throw err;
+          return clientRepository.create({ ...base, clientId: await generateClientId(brand) });
+        });
+    }
+    lead.convertedToClient = client._id;
+    lead.clientId = client.clientId;
+  }
+  lead.isDeleted = false;
+  await lead.save();
+  return lead;
 };
 
 export const bulkDelete = async (ids) => {
-  return leadRepository.deleteMany(ids);
+  const wonCount = await leadRepository.countAll({ _id: { $in: ids }, isDeleted: false, status: 'won' });
+  if (wonCount > 0) {
+    throw ApiError.badRequest(`${wonCount} selected lead(s) are already won and can't be deleted. Deselect them and try again.`);
+  }
+  const leads = await leadRepository.findLiveByIds(ids);
+  const result = await leadRepository.deleteMany(ids);
+  await Promise.all(leads.map(removeUnusedClient));
+  return result;
 };
 
 export const bulkUpdateStatus = async (ids, data, user) => {
+  const wonCount = await leadRepository.countAll({ _id: { $in: ids }, isDeleted: false, status: 'won' });
+  if (wonCount > 0) {
+    throw ApiError.badRequest(`${wonCount} selected lead(s) are already won and can't change stage. Deselect them and try again.`);
+  }
   if (data.status === 'lost') {
     const uncontactedCount = await leadRepository.countAll({
       _id: { $in: ids },
@@ -427,6 +549,7 @@ export const bulkUpdateStatus = async (ids, data, user) => {
 
   return leadRepository.updateMany(ids, {
     status: data.status,
+    lostReason: null, // bulk never sets "lost", so any old reason is stale
     statusChangedAt: new Date(),
     statusChangedBy: user._id,
   });
@@ -556,10 +679,12 @@ export const importLeads = async (file, user) => {
   return { imported, skipped: errors.length, errors };
 };
 
-export const getLeadStats = async () => {
+// Optional { search, status, brand, source }: the same filters as the list, so the counts match it.
+export const getLeadStats = async ({ search, status, brand, source } = {}) => {
+  const filters = { search, status, brand, source };
   const [statusCounts, brandCounts] = await Promise.all([
-    leadRepository.countByStatus(),
-    leadRepository.countByBrand(),
+    leadRepository.countByStatus(filters),
+    leadRepository.countByBrand(filters),
   ]);
 
   const stats = {
