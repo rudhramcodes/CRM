@@ -168,7 +168,7 @@ export default function LeadTable({
       cell: ({ row }) =>
         canEdit && onStatusChange ? (
           <div onClick={(e) => e.stopPropagation()}>
-            <Select value={row.status} onValueChange={(val) => onStatusChange(row._id, val)}>
+            <Select value={row.status} disabled={row.status === 'won'} onValueChange={(val) => onStatusChange(row._id, val)}>
               <SelectTrigger
                 className={cn(
                   'w-auto gap-1 border-0 bg-transparent p-0 shadow-none cursor-pointer',
@@ -394,7 +394,7 @@ export default function LeadTable({
                     {/* Interactive Status on Mobile */}
                     <div onClick={(e) => e.stopPropagation()} className="shrink-0">
                       {canEdit && onStatusChange ? (
-                        <Select value={lead.status} onValueChange={(val) => onStatusChange(lead._id, val)}>
+                        <Select value={lead.status} disabled={lead.status === 'won'} onValueChange={(val) => onStatusChange(lead._id, val)}>
                           <SelectTrigger className="w-auto gap-1 border-0 bg-transparent p-0 shadow-none cursor-pointer hover:bg-transparent focus:ring-0 [&>svg]:text-zinc-400 [&>svg]:w-3 [&>svg]:h-3">
                             <LeadStatusBadge status={lead.status} />
                           </SelectTrigger>

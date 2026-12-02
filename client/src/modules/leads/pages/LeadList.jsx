@@ -25,6 +25,7 @@ import LeadTable from '../components/LeadTable';
 import LeadFilters from '../components/LeadFilters';
 import LeadImportModal from '../components/LeadImportModal';
 import LeadCommunityGroupModal from '../components/LeadCommunityGroupModal';
+import useConvertConfirm from '../components/useConvertConfirm';
 import Button from '../../../components/ui/Button';
 import EmptyState from '../../../components/ui/EmptyState';
 import { StatCardSkeleton, TableSkeleton } from '../../../components/ui/Skeleton';
@@ -63,6 +64,7 @@ export default function LeadList() {
   const { data: statsData, isLoading: statsLoading, refetch: refetchStats } = useGetLeadStatsQuery();
   const [updateLead, { isLoading: isUpdating }] = useUpdateLeadMutation();
   const [bulkUpdateLeads, { isLoading: isBulkUpdating }] = useBulkUpdateLeadsMutation();
+  const [confirmConvert, convertDialog] = useConvertConfirm();
 
   const leads = leadsData?.data || [];
   const pagination = leadsData?.pagination;
@@ -99,7 +101,7 @@ export default function LeadList() {
     navigate(`/leads/${row._id}`);
   }, [navigate]);
 
-  const executeStatusChange = useCallback(async (leadId, newStatus) => {
+  const applyStatusChange = useCallback(async (leadId, newStatus) => {
     try {
       await updateLead({ id: leadId, status: newStatus }).unwrap();
       if (newStatus === 'won') {
@@ -113,8 +115,22 @@ export default function LeadList() {
     }
   }, [updateLead, navigate]);
 
+  // Every stage change ends here (table, board, community modal), so the conversion confirm lives here.
+  const executeStatusChange = useCallback((leadId, newStatus) => {
+    const lead = leads.find((l) => l._id === leadId);
+    if (newStatus === 'won' && lead?.status !== 'won') {
+      return confirmConvert(lead, () => applyStatusChange(leadId, newStatus));
+    }
+    return applyStatusChange(leadId, newStatus);
+  }, [leads, confirmConvert, applyStatusChange]);
+
   const handleStatusChange = useCallback(async (leadId, newStatus) => {
     const targetLead = leads.find((l) => l._id === leadId);
+    // Won is final (the server refuses): the client is active and has been welcomed. Covers table and kanban.
+    if (targetLead?.status === 'won') {
+      toast.error("A won lead can't change stage. It has already been converted to a client.");
+      return;
+    }
     if (newStatus === 'lost') {
       if (targetLead?.status === 'new') {
         toast.error('Lead must be contacted before it can be marked as lost.');
@@ -188,6 +204,11 @@ export default function LeadList() {
   const selectedLeads = leads.filter((l) => selectedIds.includes(l._id));
 
   const handleBulkStatusChange = useCallback(async (status) => {
+    const won = selectedLeads.filter((l) => l.status === 'won').length;
+    if (won > 0) {
+      toast.error(`${won} selected lead(s) are already won and can't change stage. Deselect them and try again.`);
+      return;
+    }
     if (status === 'lost') {
       const uncontacted = selectedLeads.filter((l) => l.status === 'new');
       if (uncontacted.length > 0) {
@@ -268,6 +289,7 @@ export default function LeadList() {
 
   return (
     <div className="space-y-6 pb-12">
+      {convertDialog}
       {/* Top Header & Actions Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
         <div className="min-w-0">

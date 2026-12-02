@@ -4,7 +4,7 @@ import path from 'path';
 import * as leadController from './lead.controller.js';
 import validate, { validateQuery } from '../../middleware/validate.js';
 import { verifyToken, authorize } from '../../middleware/auth.js';
-import { restrictReadOnlyModule } from '../../middleware/readOnlyModules.js';
+import { requireEmployeeGrant, restrictReadOnlyModule } from '../../middleware/readOnlyModules.js';
 import ApiError from '../../utils/ApiError.js';
 import { ROLES } from '../../constants/index.js';
 import {
@@ -12,6 +12,7 @@ import {
   updateLeadSchema,
   addNoteSchema,
   leadsQuerySchema,
+  leadStatsQuerySchema,
   bulkDeleteSchema,
   bulkUpdateSchema,
 } from './lead.validation.js';
@@ -19,9 +20,10 @@ import {
 const router = Router();
 
 router.use(verifyToken);
+router.use(requireEmployeeGrant('leads'));
 router.use(restrictReadOnlyModule('leads'));
 
-router.get('/stats', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE), leadController.stats);
+router.get('/stats', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE), validateQuery(leadStatsQuerySchema), leadController.stats);
 
 // Bulk routes MUST be registered before any '/:id' route so 'bulk' isn't captured as an id.
 router.delete(
@@ -89,6 +91,12 @@ router.post(
   authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
   validate(addNoteSchema),
   leadController.addNote,
+);
+
+router.post(
+  '/:id/restore',
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN),
+  leadController.restore,
 );
 
 router.patch(

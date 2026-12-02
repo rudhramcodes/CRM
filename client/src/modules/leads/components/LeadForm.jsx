@@ -15,6 +15,7 @@ import { LEAD_STATUS, LEAD_SOURCES, LEAD_BRANDS, BRAND_METAS } from '../../../co
 import { useCreateLeadMutation, useUpdateLeadMutation } from '../../../services/leadApi';
 import { useGetUsersQuery } from '../../../services/userApi';
 import { cn } from '../../../utils/cn';
+import useConvertConfirm from './useConvertConfirm';
 
 const LEAD_ASSIGNEE_EMAIL = 'palakgupta@rudhramenterprises.com';
 
@@ -31,7 +32,7 @@ const leadFormSchema = z.object({
   company: z.string().max(200).optional().or(z.literal('')),
   source: z.string().optional(),
   status: z.string().optional(),
-  assignedTo: z.string().min(1, 'Please select Palak Gupta'),
+  assignedTo: z.string().optional(), // required for new leads in onSubmit; edits may be unassigned
   lostReason: z.string().max(500).optional().or(z.literal('')),
   notes: z.string().optional(),
 });
@@ -40,16 +41,21 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
   const navigate = useNavigate();
   const [createLead, { isLoading: isCreating }] = useCreateLeadMutation();
   const [updateLead, { isLoading: isUpdating }] = useUpdateLeadMutation();
-  const { data: usersData, isLoading: usersLoading, isError: usersError } = useGetUsersQuery({
-    limit: 100,
-    search: LEAD_ASSIGNEE_EMAIL,
-  });
-
-  const userOptions = (usersData?.data?.users || [])
-    .filter((u) => u.role !== 'client' && u.isActive !== false && u.email?.toLowerCase() === LEAD_ASSIGNEE_EMAIL)
-    .map((u) => ({ value: u._id, label: u.name }));
-  const assigneeId = userOptions[0]?.value || '';
   const isEditing = !!lead;
+  const [confirmConvert, convertDialog] = useConvertConfirm();
+  // New leads go to Palak Gupta. Edits keep the current assignee, so the lookup is skipped and can't block saving.
+  const { data: usersData, isLoading: usersLoading, isError: usersError } = useGetUsersQuery(
+    { limit: 100, search: LEAD_ASSIGNEE_EMAIL },
+    { skip: isEditing },
+  );
+
+  const userOptions = isEditing
+    ? [{ value: lead.assignedTo?._id || '', label: lead.assignedTo?.name || 'Unassigned' }]
+    : (usersData?.data?.users || [])
+      .filter((u) => u.role !== 'client' && u.isActive !== false && u.email?.toLowerCase() === LEAD_ASSIGNEE_EMAIL)
+      .map((u) => ({ value: u._id, label: u.name }));
+  const assigneeId = userOptions[0]?.value || '';
+  const assigneeBlocked = !isEditing && (usersLoading || usersError || !assigneeId);
 
   const formValues = useMemo(
     () =>
@@ -106,8 +112,14 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
     return err?.data?.message || 'Something went wrong';
   };
 
-  const onSubmit = async (data) => {
-    if (!assigneeId || data.assignedTo !== assigneeId) {
+  // The welcome email goes to the address being saved, so the confirm names that one.
+  const onSubmit = (data) =>
+    isEditing && data.status === 'won' && lead.status !== 'won'
+      ? confirmConvert({ ...lead, name: data.name, email: data.email }, () => submit(data))
+      : submit(data);
+
+  const submit = async (data) => {
+    if (!isEditing && (!assigneeId || data.assignedTo !== assigneeId)) {
       toast.error('Please select Palak Gupta as the assigned representative.');
       return;
     }
@@ -121,11 +133,11 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
         name: data.name,
         email: data.email,
         phone: data.phone || undefined,
-        brand: data.brand || undefined,
-        company: data.company || undefined,
+        brand: isEditing ? undefined : data.brand || undefined, // fixed at creation: the client ID is coded from it
+        company: isEditing ? data.company || '' : data.company || undefined, // '' clears it on edit
         source: data.source || 'other',
         status: data.status || 'new',
-        assignedTo: data.assignedTo,
+        assignedTo: isEditing ? undefined : data.assignedTo, // edits never reassign
         lostReason: data.lostReason || undefined,
       };
 
@@ -143,6 +155,26 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
         onSuccess ? onSuccess() : navigate('/leads');
       }
     } catch (error) {
+      // A deleted lead still holds this email. The server sends its id only to admins, who get Restore.
+      const deletedId = error?.data?.errors?.[0]?.deletedLeadId;
+      if (deletedId) {
+        toast.error((t) => (
+          <span className="flex items-center gap-3">
+            A deleted lead has this email.
+            <button
+              type="button"
+              className="font-semibold underline cursor-pointer"
+              onClick={() => {
+                toast.dismiss(t.id);
+                navigate(`/leads/${deletedId}`);
+              }}
+            >
+              Restore
+            </button>
+          </span>
+        ), { duration: 8000 });
+        return;
+      }
       toast.error(getFieldErrors(error));
     }
   };
@@ -151,6 +183,7 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
 
   const content = (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+      {convertDialog}
       {/* Top Banner if Standalone */}
       {isStandalone && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100">
@@ -211,9 +244,9 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
         <FormSelect
           name="brand"
           control={control}
-          label="Company Brand / Venture"
+          label={isEditing && lead.brand ? 'Company Brand / Venture (set at creation)' : 'Company Brand / Venture'}
           placeholder="Select venture"
-          options={LEAD_BRANDS}
+          options={LEAD_BRANDS.map((b) => ({ ...b, disabled: isEditing && !!lead.brand && b.value !== lead.brand }))}
           error={errors.brand?.message}
         />
 
@@ -239,7 +272,8 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
           label="Pipeline Stage"
           options={LEAD_STATUS.map((s) => ({
             ...s,
-            disabled: s.value === 'lost' && (!lead || lead.status === 'new'),
+            // Won is final, so a won lead can only stay won.
+            disabled: (lead?.status === 'won' && s.value !== 'won') || (s.value === 'lost' && (!lead || lead.status === 'new')),
             label: s.value === 'lost' && (!lead || lead.status === 'new') ? `${s.label} (Contact first)` : s.label,
           }))}
           error={errors.status?.message}
@@ -251,7 +285,7 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
           label="Assigned Representative"
           placeholder={usersLoading ? 'Loading representative...' : 'Select Palak Gupta'}
           options={userOptions}
-          error={usersError ? 'Unable to load Palak Gupta. Please try again.' : !usersLoading && !assigneeId ? 'Palak Gupta’s active account was not found.' : errors.assignedTo?.message}
+          error={isEditing ? undefined : usersError ? 'Unable to load Palak Gupta. Please try again.' : !usersLoading && !assigneeId ? 'Palak Gupta’s active account was not found.' : errors.assignedTo?.message}
         />
       </div>
 
@@ -289,7 +323,7 @@ export default function LeadForm({ lead, onSuccess, onCancel }) {
         <Button
           type="submit"
           loading={isCreating || isUpdating}
-          disabled={usersLoading || usersError || !assigneeId}
+          disabled={assigneeBlocked}
           className="w-full sm:w-auto rounded-xl text-xs font-semibold px-6 py-2.5 sm:py-2 shadow-md shadow-primary-900/10 cursor-pointer"
         >
           {isEditing ? 'Update Lead' : 'Create Lead Opportunity'}

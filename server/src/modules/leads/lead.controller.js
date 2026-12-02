@@ -13,7 +13,7 @@ export const list = async (req, res, next) => {
 
 export const getById = async (req, res, next) => {
   try {
-    const lead = await leadService.getLeadById(req.params.id);
+    const lead = await leadService.getLeadById(req.params.id, req.user);
     ApiResponse.success(res, 200, { lead });
   } catch (error) {
     next(error);
@@ -22,6 +22,7 @@ export const getById = async (req, res, next) => {
 
 export const create = async (req, res, next) => {
   try {
+    await leadService.assertPhoneFree(req.body.phone);
     const lead = await leadService.createLead(req.body, req.user);
     ApiResponse.created(res, { lead }, 'Lead created successfully');
   } catch (error) {
@@ -47,10 +48,20 @@ export const remove = async (req, res, next) => {
   }
 };
 
+export const restore = async (req, res, next) => {
+  try {
+    const lead = await leadService.restoreLead(req.params.id, req.user);
+    ApiResponse.success(res, 200, { lead }, 'Lead restored');
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const bulkDelete = async (req, res, next) => {
   try {
     const result = await leadService.bulkDelete(req.body.ids);
-    ApiResponse.success(res, 200, { deleted: result.deletedCount }, 'Leads deleted successfully');
+    // A soft delete is an update, so the count is modifiedCount.
+    ApiResponse.success(res, 200, { deleted: result.modifiedCount }, 'Leads deleted successfully');
   } catch (error) {
     next(error);
   }
@@ -88,7 +99,7 @@ export const addNote = async (req, res, next) => {
 
 export const stats = async (req, res, next) => {
   try {
-    const leadStats = await leadService.getLeadStats();
+    const leadStats = await leadService.getLeadStats(req.query);
     ApiResponse.success(res, 200, leadStats);
   } catch (error) {
     next(error);

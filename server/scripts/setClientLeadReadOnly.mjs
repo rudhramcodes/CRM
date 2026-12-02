@@ -6,6 +6,7 @@ const EMAILS = Object.freeze([
   'poojachoudhary.aghhori@rudhramenterprises.com',
   'prashantkanvinde@rudhramenterprises.com',
   'nencykathiriya.aghhori@rudhramenterprises.com',
+  'kalpeshkhatri2807@gmail.com',
 ]);
 const MODULES = Object.freeze(['leads', 'clients']);
 const READS = Object.freeze(['leads:read', 'clients:read']);

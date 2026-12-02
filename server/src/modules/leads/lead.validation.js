@@ -105,6 +105,9 @@ export const leadsQuerySchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
 });
 
+// The list's filters, without paging, sorting or assignee.
+export const leadStatsQuerySchema = leadsQuerySchema.pick({ search: true, status: true, brand: true, source: true });
+
 const bulkIdsSchema = z
   .array(z.string().min(1))
   .min(1, 'Select at least one lead')

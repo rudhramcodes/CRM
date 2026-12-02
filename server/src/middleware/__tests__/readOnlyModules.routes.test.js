@@ -9,7 +9,7 @@ import authRoutes from '../../modules/auth/auth.routes.js';
 
 // Keep authentication, authorization, validation and router wiring real; never touch a database.
 vi.mock('../../modules/leads/lead.controller.js', () => Object.fromEntries(
-  ['stats', 'bulkDelete', 'bulkUpdate', 'importLeads', 'list', 'getById', 'create', 'addNote', 'update', 'remove']
+  ['stats', 'bulkDelete', 'bulkUpdate', 'importLeads', 'list', 'getById', 'create', 'addNote', 'restore', 'update', 'remove']
     .map((name) => [name, vi.fn((_req, res) => res.sendStatus(204))]),
 ));
 vi.mock('../../modules/clients/client.controller.js', () => Object.fromEntries(
@@ -144,10 +144,29 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     });
   });
 
-  it.each(['employee', 'manager'])('preserves unrestricted %s lead creation', async (role) => {
+  it.each([['admin', 204], ['super_admin', 204], ['manager', 403]])('lets only admins restore a deleted lead: %s', async (role, status) => {
     actor.role = role;
 
+    expect((await request('POST', '/leads/record/restore')).status).toBe(status);
+  });
+
+  it('preserves unrestricted manager lead creation', async () => {
+    actor.role = 'manager';
+
     expect((await request('POST', '/leads/', { body: writes[0][3] })).status).toBe(204);
+  });
+
+  it.each([
+    ['GET', '/'], ['GET', '/stats'], ['GET', '/record'], ['POST', '/'],
+    ['PATCH', '/record'], ['POST', '/record/notes'], ['PATCH', '/bulk'],
+  ])('denies leads to an employee without a leads grant: %s %s', async (method, path) => {
+    actor.role = 'employee';
+    actor.readOnlyModules = ['clients']; // a grant on another module doesn't count
+
+    const response = await request(method, `/leads${path}`);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ message: "You don't have access to leads" });
   });
 
   it('preserves unrestricted employee client creation denial', async () => {

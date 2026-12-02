@@ -1,3 +1,4 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 import Lead from './lead.model.js';
 import paginate, { getPaginationMeta, escapeRegex } from '../../utils/pagination.js';
 
@@ -9,8 +10,8 @@ export const insertMany = async (leads) => {
   return Lead.insertMany(leads);
 };
 
-export const findById = async (id) => {
-  return Lead.findOne({ _id: id, isDeleted: false })
+export const findById = async (id, isDeleted = false) => {
+  return Lead.findOne({ _id: id, isDeleted })
     .populate('assignedTo', 'name email avatar')
     .populate('notes.createdBy', 'name email avatar role')
     .populate('createdBy', 'name email')
@@ -23,14 +24,28 @@ export const findByEmail = async (email) => {
   return Lead.findOne({ email });
 };
 
+// One key per real number (E.164, Indian by default): "098765 43210" and "+91 9876543210" are the same.
+export const phoneKey = (phone) => parsePhoneNumberFromString(String(phone || ''), 'IN')?.number || '';
+
+// Phones are stored as typed: narrow by the national digits in the database, then confirm the full number here.
+export const findByPhone = async (phone, excludeId) => {
+  const parsed = parsePhoneNumberFromString(String(phone || ''), 'IN');
+  if (!parsed) return null;
+  const candidates = await Lead.find({
+    isDeleted: false,
+    phone: new RegExp(`${parsed.nationalNumber.split('').join('\\D*')}\\D*$`),
+    ...(excludeId && { _id: { $ne: excludeId } }),
+  }).select('name phone');
+  return candidates.find((lead) => phoneKey(lead.phone) === parsed.number) || null;
+};
+
 export const findEmails = async (emails) => {
   if (!emails.length) return [];
   return Lead.find({ email: { $in: emails } }, { email: 1 });
 };
 
-export const findAll = async (query = {}, options = {}) => {
-  const { page, limit, skip, sort } = paginate(options);
-
+// The list and the stats share one filter, so the stage counts always match the filtered list.
+const buildFilter = (query = {}) => {
   const filter = { isDeleted: false };
 
   if (query.search) {
@@ -60,6 +75,13 @@ export const findAll = async (query = {}, options = {}) => {
     filter.assignedTo = query.assignedTo;
   }
 
+  return filter;
+};
+
+export const findAll = async (query = {}, options = {}) => {
+  const { page, limit, skip, sort } = paginate(options);
+  const filter = buildFilter(query);
+
   const [leads, total] = await Promise.all([
     Lead.find(filter)
       .sort(sort)
@@ -84,6 +106,10 @@ export const deleteById = async (id) => {
   return Lead.findByIdAndUpdate(id, { isDeleted: true }, { new: true });
 };
 
+export const findLiveByIds = async (ids) => {
+  return Lead.find({ _id: { $in: ids }, isDeleted: false }).select('_id convertedToClient');
+};
+
 export const deleteMany = async (ids) => {
   return Lead.updateMany({ _id: { $in: ids }, isDeleted: false }, { isDeleted: true });
 };
@@ -92,9 +118,10 @@ export const updateMany = async (ids, data) => {
   return Lead.updateMany({ _id: { $in: ids }, isDeleted: false }, data);
 };
 
-export const countByStatus = async () => {
+// Aggregations don't cast ids, so callers pass only search/status/brand/source here.
+export const countByStatus = async (query = {}) => {
   return Lead.aggregate([
-    { $match: { isDeleted: false } },
+    { $match: buildFilter(query) },
     {
       $group: {
         _id: '$status',
@@ -104,9 +131,9 @@ export const countByStatus = async () => {
   ]);
 };
 
-export const countByBrand = async () => {
+export const countByBrand = async (query = {}) => {
   return Lead.aggregate([
-    { $match: { isDeleted: false } },
+    { $match: buildFilter(query) },
     { $group: { _id: '$brand', count: { $sum: 1 } } },
     { $sort: { count: -1 } },
   ]);

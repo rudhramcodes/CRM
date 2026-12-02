@@ -55,6 +55,15 @@ export const leadApi = api.injectEndpoints({
       invalidatesTags: ['Lead', 'LeadStats'],
     }),
 
+    // Admin only. Only admins can open a deleted lead (isDeleted: true) in the first place.
+    restoreLead: builder.mutation({
+      query: (id) => ({
+        url: `/leads/${id}/restore`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['Lead', 'LeadStats', 'Client'],
+    }),
+
     bulkDeleteLeads: builder.mutation({
       query: (ids) => ({
         url: '/leads/bulk',
@@ -105,6 +114,7 @@ export const {
   useCreateLeadMutation,
   useUpdateLeadMutation,
   useDeleteLeadMutation,
+  useRestoreLeadMutation,
   useBulkDeleteLeadsMutation,
   useBulkUpdateLeadsMutation,
   useAddLeadNoteMutation,
