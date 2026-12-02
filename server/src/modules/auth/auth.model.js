@@ -37,7 +37,7 @@ const userSchema = new mongoose.Schema(
         type: String,
       },
     ],
-    location: {
+    officeLocation: {
       type: String,
       enum: [...LOCATIONS, null],
       default: null,

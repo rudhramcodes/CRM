@@ -14,12 +14,12 @@ const run = (query) => list({ query: { page: 1, limit: 10, ...query }, user: { r
 
 describe('GET /users location filter', () => {
   it('filters a city team to that location, staff only', async () => {
-    await run({ location: 'Delhi', isActive: true });
-    expect(findAllUsers.mock.lastCall[0]).toEqual({ location: 'Delhi', role: { $ne: 'client' }, isActive: true });
+    await run({ officeLocation: 'Delhi', isActive: true });
+    expect(findAllUsers.mock.lastCall[0]).toEqual({ officeLocation: 'Delhi', role: { $ne: 'client' }, isActive: true });
   });
 
   it("'none' finds staff without a location", async () => {
-    await run({ location: 'none' });
-    expect(findAllUsers.mock.lastCall[0]).toEqual({ location: null, role: { $ne: 'client' } });
+    await run({ officeLocation: 'none' });
+    expect(findAllUsers.mock.lastCall[0]).toEqual({ officeLocation: null, role: { $ne: 'client' } });
   });
 });
