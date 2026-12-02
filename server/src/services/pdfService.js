@@ -257,6 +257,15 @@ export const generateInvoiceHtml = (invoice) => {
       background-color: transparent;
     }
 
+    /* Empty thead/tfoot rows repeat on every printed page, giving each page a top and bottom margin.
+       (@page margins would leave the page edges white, without the paper background.) */
+    .layout-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .layout-table .page-gap { height: 44px; padding: 0; }
+    .page-head { padding-bottom: 24px; }
+
     @media print {
       .invoice-page {
         width: 100%;
@@ -266,20 +275,6 @@ export const generateInvoiceHtml = (invoice) => {
       body {
         margin: 0; 
       }
-    }
-
-    /* Table for repeating header/footer */
-    .layout-table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-    .layout-table > thead > tr > td {
-      padding-top: 44px;
-      padding-bottom: 24px;
-    }
-    .layout-table > tfoot > tr > td {
-      padding-top: 24px;
-      padding-bottom: 40px;
     }
 
     /* Centered watermark */
@@ -574,6 +569,16 @@ export const generateInvoiceHtml = (invoice) => {
       font-weight: 500;
       color: #1a1a1a;
     }
+
+    /* Print: tighter spacing so a usual invoice (up to ~4 items) fits on one A4 page. Kept last so it wins. */
+    @media print {
+      .layout-table .page-gap { height: 32px; }
+      .page-head { padding-bottom: 16px; }
+      .top-branding { margin-bottom: 16px; }
+      .parties-grid { margin-bottom: 20px; }
+      .footer-grid { margin-top: 24px; padding-bottom: 0; }
+      .sign-top { margin-bottom: 36px; }
+    }
   </style>
 </head>
 <body>
@@ -587,10 +592,14 @@ export const generateInvoiceHtml = (invoice) => {
 
   <div class="invoice-page">
     <table class="layout-table">
-      <!-- HEADER: Repeats on every page -->
-      <thead>
+      <thead><tr><td class="page-gap"></td></tr></thead>
+      <tfoot><tr><td class="page-gap"></td></tr></tfoot>
+
+      <tbody>
         <tr>
           <td>
+            <!-- HEADER: first page only -->
+            <div class="page-head">
             <div class="top-branding">
               <img src="${RUDHRAM_LOGO_BASE64 ? `data:image/png;base64,${RUDHRAM_LOGO_BASE64}` : RUDHRAM_LOGO_URL}" class="rudhram-logo-full" alt="Rudhram" />
               <div class="rudhram-sub">enterprises</div>
@@ -612,14 +621,8 @@ export const generateInvoiceHtml = (invoice) => {
                 ${ventureLogoHtml}
               </div>
             </div>
-          </td>
-        </tr>
-      </thead>
+            </div>
 
-      <!-- BODY: Can span across multiple pages -->
-      <tbody>
-        <tr>
-          <td>
             <!-- Parties -->
             <div class="parties-grid">
               <div>
