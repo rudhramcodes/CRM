@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useSelector } from 'react-redux';
 import { Search, Building2, X } from 'lucide-react';
 import { MEETING_STATUS } from '../../../constants';
 import { DatePickerSimple } from '../../../components/ui/DatePickerSimple';
@@ -20,7 +21,10 @@ export default function MeetingFilters({ onFilterChange }) {
     dateTo: '',
   });
 
-  const { data: clientsData } = useGetClientsQuery({ limit: 100 });
+  const user = useSelector((state) => state.auth.user);
+  // Employees without a clients grant can't list clients (the server refuses), so don't ask.
+  const canSeeClients = user?.role !== 'employee' || !!user.readOnlyModules?.includes('clients');
+  const { data: clientsData } = useGetClientsQuery({ limit: 100 }, { skip: !canSeeClients });
   const clients = clientsData?.data || (Array.isArray(clientsData) ? clientsData : []) || [];
 
   useEffect(() => {

@@ -96,11 +96,11 @@ export const countByStatus = async () => {
   ]);
 };
 
+// Per venture and status: lists filter by status, so their venture counts must too.
 export const countByBrand = async () => {
   return Client.aggregate([
     { $match: { ...NOT_DELETED } },
-    { $group: { _id: '$brand', count: { $sum: 1 } } },
-    { $sort: { count: -1 } },
+    { $group: { _id: { brand: '$brand', status: '$status' }, count: { $sum: 1 } } },
   ]);
 };
 

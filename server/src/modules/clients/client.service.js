@@ -90,7 +90,12 @@ export const convertFromLead = async (leadId, user) => {
     convertedAt: new Date(),
   });
 
-  const allMembers = await User.find({ isActive: true, role: { $ne: 'client' } }).select('_id');
+  // Only people who can open clients: staff, minus employees without a clients grant (never client accounts).
+  const allMembers = await User.find({
+    isActive: true,
+    role: { $ne: 'client' },
+    $or: [{ role: { $ne: 'employee' } }, { readOnlyModules: 'clients' }],
+  }).select('_id');
   const memberIds = allMembers
     .map((u) => String(u._id))
     .filter((uid) => uid !== String(user._id));
@@ -178,12 +183,17 @@ export const getStats = async () => {
     stats[_id] = count;
   });
 
+  // byBrand: active clients per venture, matching the lists' default filter (and what older app builds expect).
+  // byBrandInactive: the super admins' Inactive view. Old records without a venture count in the totals only.
   const byBrand = {};
+  const byBrandInactive = {};
   brandCounts.forEach(({ _id, count }) => {
-    byBrand[_id || 'unassigned'] = count;
+    if (!_id.brand) return;
+    if (_id.status === 'active') byBrand[_id.brand] = count;
+    else if (_id.status === 'inactive') byBrandInactive[_id.brand] = count;
   });
 
-  return { ...stats, byBrand };
+  return { ...stats, byBrand, byBrandInactive };
 };
 
 export const getMyProfile = async (user, clientProfile) => {

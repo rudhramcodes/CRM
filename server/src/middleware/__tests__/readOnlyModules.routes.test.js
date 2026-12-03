@@ -189,6 +189,25 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     expect(await response.json()).toEqual({ message: "You don't have access to leads" });
   });
 
+  it.each([
+    ['GET', '/'], ['GET', '/stats'], ['GET', '/record'], ['POST', '/'], ['PATCH', '/record'],
+  ])('denies clients to an employee without a clients grant: %s %s', async (method, path) => {
+    actor.role = 'employee';
+    actor.readOnlyModules = ['leads']; // a grant on another module doesn't count
+
+    const response = await request(method, `/clients${path}`);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ message: "You don't have access to clients" });
+  });
+
+  it.each(['/', '/record'])('lets an employee with a clients grant read %s', async (path) => {
+    actor.role = 'employee';
+    actor.readOnlyModules = ['clients'];
+
+    expect((await request('GET', `/clients${path}`)).status).toBe(204);
+  });
+
   it('preserves unrestricted employee client creation denial', async () => {
     actor.role = 'employee';
 

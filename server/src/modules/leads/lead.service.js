@@ -418,7 +418,12 @@ export const updateLead = async (id, data, user) => {
 
   if (converting) {
     const { default: User } = await import('../auth/auth.model.js');
-    const allMembers = await User.find({ isActive: true, role: { $ne: 'client' } }).select('_id');
+    // The alert opens the client, so only people who can open clients get it: staff, minus employees without a clients grant.
+    const allMembers = await User.find({
+      isActive: true,
+      role: { $ne: 'client' },
+      $or: [{ role: { $ne: 'employee' } }, { readOnlyModules: 'clients' }],
+    }).select('_id');
     const memberIds = allMembers
       .map((u) => String(u._id))
       .filter((uid) => uid !== String(user._id));
