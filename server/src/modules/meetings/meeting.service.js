@@ -115,6 +115,10 @@ export const createMeeting = async (data, user, clientProfile) => {
     if (data.actionItems?.length) {
       throw ApiError.badRequest('Action items are managed by staff only');
     }
+  } else if (data.client) {
+    const { default: Client, DELETED_CLIENT_MESSAGE } = await import('../clients/client.model.js');
+    const linked = await Client.findById(data.client).select('isDeleted');
+    if (linked?.isDeleted) throw ApiError.badRequest(DELETED_CLIENT_MESSAGE);
   }
 
   const attendees = [...new Set((data.attendees || []).map((a) => a.toString()))];

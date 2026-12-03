@@ -20,7 +20,7 @@ describe('removing the unused client of a deleted lead', () => {
   const setup = (c, usedBy) => {
     vi.spyOn(clientRepository, 'findById').mockResolvedValue(c);
     USERS.forEach((M) => vi.spyOn(M, 'exists').mockResolvedValue(M === usedBy ? { _id: 'x' } : null));
-    return vi.spyOn(clientRepository, 'deleteById').mockResolvedValue(null);
+    return vi.spyOn(clientRepository, 'hardDeleteById').mockResolvedValue(null);
   };
 
   it('deletes an inactive, unused client that came from this lead', async () => {

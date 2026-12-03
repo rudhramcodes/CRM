@@ -60,8 +60,14 @@ router.patch(
 
 router.delete(
   '/:id',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN),
+  authorize(ROLES.SUPER_ADMIN),
   clientController.remove,
+);
+
+router.post(
+  '/:id/restore',
+  authorize(ROLES.SUPER_ADMIN),
+  clientController.restore,
 );
 
 export default router;

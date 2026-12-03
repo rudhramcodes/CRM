@@ -1,6 +1,6 @@
 import ApiError from '../../utils/ApiError.js';
 import * as invoiceRepository from './invoice.repository.js';
-import Client from '../clients/client.model.js';
+import Client, { DELETED_CLIENT_MESSAGE } from '../clients/client.model.js';
 import Quotation from '../quotations/quotation.model.js';
 import { VENTURE_CODES } from '../../constants/index.js';
 import { INVOICE_PRINTED_FIELDS } from './invoice.printed-fields.js';
@@ -46,8 +46,9 @@ const resolveSource = async (data) => {
 };
 
 export const createInvoice = async (data, user) => {
-  const clientDoc = await Client.findById(data.client).select('brand');
+  const clientDoc = await Client.findById(data.client).select('brand isDeleted');
   if (!clientDoc) throw ApiError.notFound('Client not found');
+  if (clientDoc.isDeleted) throw ApiError.badRequest(DELETED_CLIENT_MESSAGE);
   const source = await resolveSource(data);
   const invoiceNumber = await generateInvoiceNumber(clientDoc.brand);
   const payload = {

@@ -22,6 +22,7 @@ import {
   useGetClientByIdQuery,
   useUpdateClientMutation,
   useDeleteClientMutation,
+  useRestoreClientMutation,
 } from '../../../services/clientApi';
 import ClientStatusBadge from '../components/ClientStatusBadge';
 import ClientForm from '../components/ClientForm';
@@ -52,8 +53,11 @@ export default function ClientDetail() {
   const { data: clientData, isLoading, error } = useGetClientByIdQuery(id);
   const [updateClient] = useUpdateClientMutation();
   const [deleteClient, { isLoading: isDeleting }] = useDeleteClientMutation();
+  const [restoreClient, { isLoading: isRestoring }] = useRestoreClientMutation();
 
   const client = clientData?.data?.client;
+  // A deleted client (only super admins can open one) is read-only until it's restored.
+  const deleted = !!client?.isDeleted;
 
   useEffect(() => {
     if (client) {
@@ -82,9 +86,20 @@ export default function ClientDetail() {
     }
   }, [id, deleteClient, navigate]);
 
-  const canManage = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'manager'].includes(user.role);
-  const canDelete = canWriteModule(user, 'clients') && ['super_admin', 'admin'].includes(user.role);
-  const canScheduleMeeting = user && ['super_admin', 'admin', 'manager'].includes(user.role);
+  const restore = async () => {
+    try {
+      await restoreClient(id).unwrap();
+      toast.success('Client restored');
+    } catch (err) {
+      toast.error(err?.data?.message || "Couldn't restore the client");
+    }
+  };
+
+  const isSuperAdminWriter = canWriteModule(user, 'clients') && user.role === 'super_admin';
+  const canManage = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'manager'].includes(user.role) && !deleted;
+  const canDelete = isSuperAdminWriter && !deleted;
+  const canRestore = isSuperAdminWriter && deleted;
+  const canScheduleMeeting = user && ['super_admin', 'admin', 'manager'].includes(user.role) && !deleted;
 
   if (isLoading) {
     return <DetailSkeleton />;
@@ -124,6 +139,23 @@ export default function ClientDetail() {
 
   return (
     <div className="space-y-6 max-w-5xl pb-16">
+      {deleted && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div>
+            <p className="text-sm font-semibold text-red-900">This client was deleted</p>
+            <p className="text-xs text-red-700">
+              {client.deletedAt ? `Deleted ${formatDate(client.deletedAt)}` : 'Deleted'}
+              {client.deletedBy?.name ? ` by ${client.deletedBy.name}` : ''}. Its projects, quotations, invoices and
+              meetings still show it. Restoring puts it back in lists and pickers.
+            </p>
+          </div>
+          {canRestore && (
+            <Button size="sm" onClick={restore} loading={isRestoring} className="rounded-xl text-xs font-semibold">
+              Confirm restore
+            </Button>
+          )}
+        </div>
+      )}
       {/* Top Breadcrumb & Actions Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <button
@@ -214,7 +246,7 @@ export default function ClientDetail() {
                 <h1 className="text-lg sm:text-2xl font-bold text-primary-900 tracking-tight break-words">
                   {client.companyName}
                 </h1>
-                <ClientStatusBadge status={client.status} />
+                <ClientStatusBadge status={deleted ? 'deleted' : client.status} />
                 {client.convertedFrom && (
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/60">
                     Converted from Lead
@@ -534,8 +566,8 @@ export default function ClientDetail() {
         open={showDeleteConfirm}
         onClose={() => setShowDeleteConfirm(false)}
         onConfirm={confirmDelete}
-        title="Delete Client Account?"
-        message={`Are you sure you want to permanently delete "${client.companyName}"? All linked records will be archived.`}
+        title="Delete this client?"
+        message={`"${client.companyName}" leaves the client list and pickers. Its projects, quotations, invoices and meetings keep it, and a super admin can restore it.`}
       />
 
       {/* Schedule Meeting Modal */}

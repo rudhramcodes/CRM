@@ -57,7 +57,8 @@ export default function ClientList() {
   const handleBrandChange = useCallback((brand) => {
     setActiveBrand(brand);
     setQueryParams((prev) => {
-      const next = { ...prev, page: 1, status: prev.status || 'active' };
+      const next = { ...prev, page: 1 };
+      if (!next.deleted) next.status = prev.status || 'active';
       if (brand) next.brand = brand;
       else delete next.brand;
       return next;
@@ -69,15 +70,22 @@ export default function ClientList() {
       const next = { ...prev, page: 1 };
       if (filters.search) next.search = filters.search;
       else delete next.search;
-      if (filters.status) next.status = filters.status;
-      else next.status = 'active';
+      // "deleted" is a super-admin view of soft-deleted clients, not a client status.
+      if (filters.status === 'deleted') {
+        next.deleted = 'true';
+        delete next.status;
+      } else {
+        delete next.deleted;
+        next.status = filters.status || 'active';
+      }
       return next;
     });
   }, []);
 
   const canCreate = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'manager'].includes(user.role);
-  const canEdit = canCreate;
-  const canDelete = canWriteModule(user, 'clients') && ['super_admin', 'admin'].includes(user.role);
+  // Deleted clients are read-only until restored from their detail page.
+  const canEdit = canCreate && !queryParams.deleted;
+  const canDelete = canWriteModule(user, 'clients') && user.role === 'super_admin' && !queryParams.deleted;
   const isSuperAdmin = user?.role === 'super_admin';
 
   const handleEdit = useCallback(
@@ -352,10 +360,10 @@ export default function ClientList() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
-        title="Delete Client Profile?"
+        title="Delete this client?"
         message={
           deleteTarget
-            ? `Are you sure you want to delete client "${deleteTarget.companyName}"? This action cannot be undone.`
+            ? `"${deleteTarget.companyName}" leaves the client list and pickers. Its projects, quotations, invoices and meetings keep it, and a super admin can restore it.`
             : ''
         }
       />

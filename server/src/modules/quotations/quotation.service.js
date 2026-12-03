@@ -3,7 +3,7 @@ import * as quotationRepository from './quotation.repository.js';
 import { generateQuotationHtml, generateQuotationPdf } from '../../services/pdfService.js';
 import { sendEmail, renderQuotationEmail } from '../../services/emailService.js';
 import logger from '../../utils/logger.js';
-import Client from '../clients/client.model.js';
+import Client, { DELETED_CLIENT_MESSAGE } from '../clients/client.model.js';
 import Project from '../projects/project.model.js';
 import { VENTURE_CODES, QUOTATION_STATUS } from '../../constants/index.js';
 import { buildQuotationDefaults } from './quotation.defaults.js';
@@ -25,10 +25,14 @@ export const generateQuotationNumber = async (brand) => {
   return `${prefix}${seq}`;
 };
 
-const getClientAndProject = async (clientId, projectId) => {
+// currentClientId: a draft keeps its own client even if that client was deleted since.
+const getClientAndProject = async (clientId, projectId, currentClientId) => {
   const client = await Client.findById(clientId)
-    .select('brand clientId companyName contactPerson email phone gstNumber address');
+    .select('brand clientId companyName contactPerson email phone gstNumber address isDeleted');
   if (!client) throw ApiError.badRequest('Client not found');
+  if (client.isDeleted && String(clientId) !== String(currentClientId)) {
+    throw ApiError.badRequest(DELETED_CLIENT_MESSAGE);
+  }
 
   let project = null;
   if (projectId) {
@@ -141,7 +145,7 @@ export const updateQuotation = async (id, data) => {
   if (projectId === '') projectId = null;
 
   if (data.client || data.project !== undefined) {
-    await getClientAndProject(clientId, projectId);
+    await getClientAndProject(clientId, projectId, quotation.client?._id || quotation.client);
   }
 
   const updateData = { ...data };

@@ -14,11 +14,18 @@ const statusStyles = {
     border: 'border-zinc-200/80',
     dot: 'bg-zinc-400',
   },
+  // Not a stored status: callers pass 'deleted' for a soft-deleted client.
+  deleted: {
+    bg: 'bg-red-50',
+    text: 'text-red-700',
+    border: 'border-red-200/80',
+    dot: 'bg-red-500',
+  },
 };
 
 const statusLabels = CLIENT_STATUS.reduce(
   (acc, s) => ({ ...acc, [s.value]: s.label }),
-  {},
+  { deleted: 'Deleted' },
 );
 
 export default function ClientStatusBadge({ status, className, showDot = true }) {

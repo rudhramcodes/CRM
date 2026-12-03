@@ -181,7 +181,7 @@ export default function ClientTable({
     {
       header: 'Status',
       accessor: 'status',
-      cell: ({ row }) => <ClientStatusBadge status={row.status} />,
+      cell: ({ row }) => <ClientStatusBadge status={row.isDeleted ? 'deleted' : row.status} />,
     },
     {
       header: 'Created',
@@ -304,7 +304,7 @@ export default function ClientTable({
                       </div>
                     </div>
                     <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
-                      <ClientStatusBadge status={client.status} />
+                      <ClientStatusBadge status={client.isDeleted ? 'deleted' : client.status} />
                     </div>
                   </div>
 

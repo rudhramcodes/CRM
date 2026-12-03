@@ -167,6 +167,26 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
         onSuccess ? onSuccess(created?.data?.client) : navigate('/clients');
       }
     } catch (error) {
+      // A deleted client still holds this GST number. The server sends its id only to super admins, who get Restore.
+      const deletedId = error?.data?.errors?.[0]?.deletedClientId;
+      if (deletedId) {
+        toast.error((t) => (
+          <span className="flex items-center gap-3">
+            A deleted client has this GST number.
+            <button
+              type="button"
+              className="font-semibold underline cursor-pointer"
+              onClick={() => {
+                toast.dismiss(t.id);
+                navigate(`/clients/${deletedId}`);
+              }}
+            >
+              Restore
+            </button>
+          </span>
+        ), { duration: 8000 });
+        return;
+      }
       toast.error(getFieldErrors(error));
     }
   };

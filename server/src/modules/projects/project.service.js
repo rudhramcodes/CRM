@@ -3,7 +3,7 @@ import generateProjectCode from '../../utils/generateProjectCode.js';
 import * as projectRepository from './project.repository.js';
 import { deleteFile, uploadFile } from '../../services/fileUploadService.js';
 import Task from '../tasks/task.model.js';
-import Client from '../clients/client.model.js';
+import Client, { DELETED_CLIENT_MESSAGE } from '../clients/client.model.js';
 import * as notificationService from '../notifications/notification.service.js';
 import { emitEntityUpdate } from '../../sockets/index.js';
 import logger from '../../utils/logger.js';
@@ -31,10 +31,14 @@ const notifyStageReversal = async (project, user, change) => {
   }
 };
 
-const assertClientExists = async (clientId) => {
-  const client = await Client.findById(clientId).select('_id brand');
+// currentId: the project's own client, which it keeps even if that client was deleted since.
+const assertClientExists = async (clientId, currentId) => {
+  const client = await Client.findById(clientId).select('_id brand isDeleted');
   if (!client) {
     throw ApiError.badRequest('Selected client does not exist');
+  }
+  if (client.isDeleted && String(clientId) !== String(currentId)) {
+    throw ApiError.badRequest(DELETED_CLIENT_MESSAGE);
   }
   return client;
 };
@@ -174,7 +178,7 @@ export const updateProject = async (id, data, user, { milestonesOnly = false } =
   // Sign-off metadata is written only by the dedicated authenticated endpoints.
   for (const key of ['qcChecklist', 'closingNote', 'stageHistory', 'progress', 'completedAt']) delete updateData[key];
   if (data.client) {
-    const client = await assertClientExists(data.client);
+    const client = await assertClientExists(data.client, project.client?._id || project.client);
     updateData.brand = client.brand;
   }
   if (data.ownerId) await assertOwnerExists(data.ownerId);

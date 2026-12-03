@@ -6,14 +6,27 @@ import * as notificationService from '../notifications/notification.service.js';
 import User from '../auth/auth.model.js';
 import { sendClientOnboardingEmail } from '../../services/emailService.js';
 import logger from '../../utils/logger.js';
+import { ROLES } from '../../constants/index.js';
+
+// Only super admins delete clients, so only they see and restore deleted ones.
+const isSuperAdmin = (user) => user?.role === ROLES.SUPER_ADMIN;
+
+// A deleted client keeps its GST number so it can be restored; super admins get its id so the apps can offer Restore.
+const assertGstFree = async (gstNumber, user) => {
+  if (!gstNumber) return;
+  const existing = await clientRepository.findByGst(gstNumber);
+  if (!existing) return;
+  if (existing.isDeleted) {
+    const message = 'A deleted client has this GST number';
+    throw new ApiError(409, message, [
+      { field: 'gstNumber', message, ...(isSuperAdmin(user) && { deletedClientId: String(existing._id) }) },
+    ]);
+  }
+  throw ApiError.conflict('A client with this GST number already exists');
+};
 
 export const create = async (data, user) => {
-  if (data.gstNumber) {
-    const existingGst = await clientRepository.findByGst(data.gstNumber);
-    if (existingGst) {
-      throw ApiError.conflict('A client with this GST number already exists');
-    }
-  }
+  await assertGstFree(data.gstNumber, user);
 
   const clientId = await generateClientId(data.brand);
 
@@ -63,7 +76,7 @@ export const convertFromLead = async (leadId, user) => {
   const client = await clientRepository.create({
     clientId,
     brand,
-    companyName: lead.company || `${lead.name}'s Company`,
+    companyName: lead.company || lead.name,
     contactPerson: lead.name,
     email: lead.email,
     phone: lead.phone,
@@ -93,7 +106,7 @@ export const convertFromLead = async (leadId, user) => {
 
   sendClientOnboardingEmail(lead.email, {
     clientName: lead.name,
-    companyName: lead.company || `${lead.name}'s Company`,
+    companyName: lead.company || lead.name,
     clientId: client.clientId,
     brand,
   }).catch((err) => logger.error(`[convert-lead] Welcome email failed: ${err.message}`));
@@ -101,40 +114,56 @@ export const convertFromLead = async (leadId, user) => {
   return client;
 };
 
-export const getAll = async (query, options) => {
+export const getAll = async (query, options, user) => {
+  if (query.deleted && !isSuperAdmin(user)) {
+    throw ApiError.forbidden('Only super admins can see deleted clients');
+  }
   return clientRepository.findAll(query, options);
 };
 
-export const getById = async (id) => {
+export const getById = async (id, user) => {
   const client = await clientRepository.findById(id);
-  if (!client) {
+  // Super admins can open a deleted client to restore it; everyone else gets 404.
+  if (!client || (client.isDeleted && !isSuperAdmin(user))) {
     throw ApiError.notFound('Client not found');
   }
   return client;
 };
 
-export const update = async (id, data) => {
+export const update = async (id, data, user) => {
   const client = await clientRepository.findById(id);
-  if (!client) {
+  if (!client || client.isDeleted) {
     throw ApiError.notFound('Client not found');
   }
 
   if (data.gstNumber && data.gstNumber !== client.gstNumber) {
-    const existingGst = await clientRepository.findByGst(data.gstNumber);
-    if (existingGst) {
-      throw ApiError.conflict('A client with this GST number already exists');
-    }
+    await assertGstFree(data.gstNumber, user);
   }
 
   return clientRepository.updateById(id, data);
 };
 
-export const remove = async (id) => {
+// Soft delete: the client leaves lists and pickers, and everything linked to it keeps showing it.
+export const remove = async (id, user) => {
   const client = await clientRepository.findById(id);
-  if (!client) {
+  if (!client || client.isDeleted) {
     throw ApiError.notFound('Client not found');
   }
-  return clientRepository.deleteById(id);
+  return clientRepository.softDeleteById(id, user._id);
+};
+
+export const restore = async (id) => {
+  const client = await clientRepository.findById(id);
+  if (!client?.isDeleted) {
+    throw ApiError.notFound('Deleted client not found');
+  }
+  // While it was deleted, another client may have been given its GST number.
+  const clash = client.gstNumber ? await clientRepository.findByGst(client.gstNumber) : null;
+  if (clash && !clash.isDeleted && String(clash._id) !== String(client._id)) {
+    throw ApiError.conflict(`${clash.companyName} now has this GST number. Change it there, then restore.`);
+  }
+  await clientRepository.restoreById(id);
+  return clientRepository.findById(id);
 };
 
 export const getStats = async () => {

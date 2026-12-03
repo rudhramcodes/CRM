@@ -13,7 +13,7 @@ vi.mock('../../modules/leads/lead.controller.js', () => Object.fromEntries(
     .map((name) => [name, vi.fn((_req, res) => res.sendStatus(204))]),
 ));
 vi.mock('../../modules/clients/client.controller.js', () => Object.fromEntries(
-  ['stats', 'getMyProfile', 'list', 'getById', 'convertFromLead', 'create', 'update', 'remove']
+  ['stats', 'getMyProfile', 'list', 'getById', 'convertFromLead', 'create', 'update', 'remove', 'restore']
     .map((name) => [name, vi.fn((_req, res) => res.sendStatus(204))]),
 ));
 
@@ -77,7 +77,7 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     });
   });
 
-  it.each(writes)('preserves unrestricted admin access to %s %s %s', async (module, method, path, body) => {
+  it.each(writes.filter(([module, method]) => !(module === 'clients' && method === 'DELETE')))('preserves unrestricted admin access to %s %s %s', async (module, method, path, body) => {
     const response = await request(method, `/${module}${path}`, { body });
 
     expect(response.status).toBe(204);
@@ -126,6 +126,7 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     });
 
     it('preserves legacy users without the field', async () => {
+      actor.role = 'super_admin';
       actor.readOnlyModules = undefined;
 
       expect((await request('DELETE', `/${module}/record`)).status).toBe(204);
@@ -148,6 +149,25 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     actor.role = role;
 
     expect((await request('POST', '/leads/record/restore')).status).toBe(status);
+  });
+
+  it.each([['super_admin', 204], ['admin', 403], ['manager', 403]])('lets only super admins delete a client: %s', async (role, status) => {
+    actor.role = role;
+
+    expect((await request('DELETE', '/clients/record')).status).toBe(status);
+  });
+
+  it.each([['super_admin', 204], ['admin', 403], ['manager', 403]])('lets only super admins restore a client: %s', async (role, status) => {
+    actor.role = role;
+
+    expect((await request('POST', '/clients/record/restore')).status).toBe(status);
+  });
+
+  it('blocks a read-only super admin from restoring a client', async () => {
+    actor.role = 'super_admin';
+    actor.readOnlyModules = ['clients'];
+
+    expect((await request('POST', '/clients/record/restore')).status).toBe(403);
   });
 
   it('preserves unrestricted manager lead creation', async () => {

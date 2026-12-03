@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import Lead from '../leads/lead.model.js';
-import Client from '../clients/client.model.js';
+import Client, { NOT_DELETED } from '../clients/client.model.js';
 import Invoice from '../invoices/invoice.model.js';
 import { completedNonCashPayments, invoiceCollectionStages } from '../payments/payment.collections.js';
 import Payment from '../payments/payment.model.js';
@@ -45,7 +45,7 @@ export async function getOverview() {
     wonLeads,
   ] = await Promise.all([
     Lead.countDocuments({ isDeleted: false }),
-    Client.countDocuments({ status: 'active' }),
+    Client.countDocuments({ ...NOT_DELETED, status: 'active' }),
     // eslint-disable-next-line no-undef
     Project.countDocuments(),
     // eslint-disable-next-line no-undef
@@ -91,12 +91,13 @@ export async function getOverview() {
       { $project: { _id: 0, source: '$_id', count: 1 } },
     ]),
     Client.aggregate([
+      { $match: { ...NOT_DELETED } },
       { $group: { _id: '$brand', count: { $sum: 1 } } },
       { $sort: { count: -1 } },
       { $project: { _id: 0, brand: '$_id', count: 1 } },
     ]),
     Client.aggregate([
-      { $match: { createdAt: dateFilter } },
+      { $match: { ...NOT_DELETED, createdAt: dateFilter } },
       { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } }, count: { $sum: 1 } } },
       { $sort: { _id: 1 } },
       { $project: { _id: 0, month: '$_id', count: 1 } },
@@ -133,7 +134,7 @@ export async function getOverview() {
   // Recent activity (last 10 across modules)
   const [recentLeads, recentClients, recentPayments, recentMeetings] = await Promise.all([
     Lead.find({ isDeleted: false }).sort({ createdAt: -1 }).limit(5).select('name company status createdAt createdBy').populate('createdBy', 'name'),
-    Client.find().sort({ createdAt: -1 }).limit(5).select('companyName contactPerson brand createdAt').populate('createdBy', 'name'),
+    Client.find({ ...NOT_DELETED }).sort({ createdAt: -1 }).limit(5).select('companyName contactPerson brand createdAt').populate('createdBy', 'name'),
     Payment.find({ status: 'completed' }).sort({ createdAt: -1 }).limit(5).select('amount paymentMethod createdAt').populate('createdBy', 'name'),
     Meeting.find().sort({ createdAt: -1 }).limit(5).select('title date startTime status createdAt').populate('createdBy', 'name'),
   ]);
@@ -269,8 +270,9 @@ export async function getVentureDashboard(brand) {
 
   const brandLeadMatch = { isDeleted: false, brand };
   const brandClientMatch = { brand };
+  const liveBrandClients = { ...NOT_DELETED, brand };
 
-  // Get client IDs for this brand to filter invoices/payments
+  // Get client IDs for this brand to filter invoices/payments (deleted clients too: their invoices still count)
   const brandClientIds = (await Client.find(brandClientMatch).select('_id').lean()).map((c) => c._id);
 
   const [
@@ -286,7 +288,7 @@ export async function getVentureDashboard(brand) {
     comparisonData,
   ] = await Promise.all([
     Lead.countDocuments(brandLeadMatch),
-    Client.countDocuments({ ...brandClientMatch, status: 'active' }),
+    Client.countDocuments({ ...liveBrandClients, status: 'active' }),
     Lead.countDocuments({ ...brandLeadMatch, status: 'won' }),
     Lead.aggregate([
       { $match: brandLeadMatch },
@@ -300,7 +302,7 @@ export async function getVentureDashboard(brand) {
       { $project: { _id: 0, source: '$_id', count: 1 } },
     ]),
     Client.aggregate([
-      { $match: { ...brandClientMatch, createdAt: dateFilter } },
+      { $match: { ...liveBrandClients, createdAt: dateFilter } },
       { $group: { _id: { $dateToString: { format: '%Y-%m', date: '$createdAt' } }, count: { $sum: 1 } } },
       { $sort: { _id: 1 } },
       { $project: { _id: 0, month: '$_id', count: 1 } },
@@ -380,7 +382,7 @@ export async function getVentureDashboard(brand) {
   }
 
   // Top clients for this brand
-  const topClients = await Client.find(brandClientMatch)
+  const topClients = await Client.find(liveBrandClients)
     .select('clientId companyName contactPerson email status')
     .limit(10)
     .lean();

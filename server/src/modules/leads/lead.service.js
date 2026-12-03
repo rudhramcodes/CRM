@@ -109,7 +109,7 @@ export const createLead = async (data, user) => {
       client = await clientRepository.create({
         clientId,
         brand,
-        companyName: data.company || `${data.name}'s Company`,
+        companyName: data.company || data.name,
         contactPerson: data.name,
         email: data.email,
         phone: data.phone || null,
@@ -126,7 +126,7 @@ export const createLead = async (data, user) => {
           client = await clientRepository.create({
             clientId,
             brand,
-            companyName: data.company || `${data.name}'s Company`,
+            companyName: data.company || data.name,
             contactPerson: data.name,
             email: data.email,
             phone: data.phone || null,
@@ -295,6 +295,8 @@ export const updateLead = async (id, data, user) => {
 
       if (client) {
         client.status = 'active';
+        // Winning the lead brings back a client a super admin had deleted, with the same ID and history.
+        if (client.isDeleted) Object.assign(client, { isDeleted: false, deletedAt: null, deletedBy: null });
         if (!client.convertedFrom) client.convertedFrom = lead._id;
         await client.save();
         data.convertedToClient = client._id;
@@ -304,7 +306,7 @@ export const updateLead = async (id, data, user) => {
           const clientId = lead.clientId || (await generateClientId(brand));
           client = await clientRepository.create({
             clientId,
-            companyName: lead.company || `${lead.name}'s Company`,
+            companyName: lead.company || lead.name,
             contactPerson: lead.name,
             email: clientEmail,
             phone: lead.phone,
@@ -331,7 +333,7 @@ export const updateLead = async (id, data, user) => {
       if (client) {
         sendClientOnboardingEmail(clientEmail, {
           clientName: lead.name,
-          companyName: lead.company || `${lead.name}'s Company`,
+          companyName: lead.company || lead.name,
           clientId: client.clientId,
           brand,
         }).catch((err) => logger.error(`[lead-convert] Welcome email failed: ${err.message}`));
@@ -356,7 +358,7 @@ export const updateLead = async (id, data, user) => {
         clientChanged = true;
       }
       if (data.company !== undefined && data.company !== linkedClient.companyName) {
-        linkedClient.companyName = data.company || `${data.name || lead.name}'s Company`;
+        linkedClient.companyName = data.company || data.name || lead.name;
         clientChanged = true;
       }
       if (data.phone !== undefined && data.phone !== linkedClient.phone) {
@@ -478,7 +480,7 @@ export const removeUnusedClient = async (lead) => {
     if (!client || client.status !== 'inactive' || String(client.convertedFrom || '') !== String(lead._id)) return;
     const used = await Promise.all(CLIENT_USERS.map((Model) => Model.exists({ client: client._id })));
     if (used.some(Boolean)) return;
-    await clientRepository.deleteById(client._id);
+    await clientRepository.hardDeleteById(client._id); // nothing links to it, so erase rather than soft-delete
   } catch (err) {
     logger.warn(`[lead-delete] Removing unused client failed: ${err.message}`);
   }
@@ -498,7 +500,7 @@ export const restoreLead = async (id, user) => {
       const brand = lead.brand || 'panigrahna';
       const base = {
         brand,
-        companyName: lead.company || `${lead.name}'s Company`,
+        companyName: lead.company || lead.name,
         contactPerson: lead.name,
         email: lead.email,
         phone: lead.phone || null,
@@ -647,7 +649,7 @@ export const importLeads = async (file, user) => {
           client = await clientRepository.create({
             clientId,
             brand: b,
-            companyName: leadItem.company || `${leadItem.name}'s Company`,
+            companyName: leadItem.company || leadItem.name,
             contactPerson: leadItem.name,
             email: leadItem.email,
             phone: leadItem.phone || null,
