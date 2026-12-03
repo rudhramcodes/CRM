@@ -369,7 +369,8 @@ export const updateLead = async (id, data, user) => {
         linkedClient.email = data.email;
         clientChanged = true;
       }
-      if (data.brand && data.brand !== linkedClient.brand) {
+      // A client's venture is fixed once set (its client ID is coded from it); only a client without one takes the lead's.
+      if (data.brand && !linkedClient.brand) {
         linkedClient.brand = data.brand;
         clientChanged = true;
       }

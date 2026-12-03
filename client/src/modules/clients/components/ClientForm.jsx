@@ -113,6 +113,8 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
   const [updateClient, { isLoading: isUpdating }] = useUpdateClientMutation();
 
   const isEditing = !!client;
+  // The venture is fixed at creation (the client ID is coded from it); only an old client without one picks it on edit.
+  const ventureFixed = isEditing && !!client.brand;
   const formValues = useMemo(() => getFormValues(client), [client]);
 
   const {
@@ -136,7 +138,7 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
   const onSubmit = async (data) => {
     try {
       const payload = {
-        brand: data.brand,
+        brand: ventureFixed ? undefined : data.brand,
         companyName: data.companyName,
         contactPerson: data.contactPerson,
         email: data.email,
@@ -219,14 +221,16 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
 
       {/* Primary Details Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-        <FormSelect
-          name="brand"
-          control={control}
-          label="Brand / Venture *"
-          options={BRANDS}
-          placeholder="Select brand / venture"
-          error={errors.brand?.message}
-        />
+        {!ventureFixed && (
+          <FormSelect
+            name="brand"
+            control={control}
+            label="Brand / Venture *"
+            options={BRANDS}
+            placeholder="Select brand / venture"
+            error={errors.brand?.message}
+          />
+        )}
 
         <FormInput
           label="Company Name *"

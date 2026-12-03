@@ -141,6 +141,11 @@ export const update = async (id, data, user) => {
     throw ApiError.notFound('Client not found');
   }
 
+  // The venture is fixed at creation: the client ID is coded from it. Only an old client without one may get one.
+  if (data.brand && client.brand && data.brand !== client.brand) {
+    throw ApiError.badRequest("A client's venture can't change after it's created.");
+  }
+
   if (data.gstNumber && data.gstNumber !== client.gstNumber) {
     await assertGstFree(data.gstNumber, user);
   }
