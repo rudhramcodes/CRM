@@ -3,8 +3,8 @@ import * as clientService from './client.service.js';
 
 export const list = async (req, res, next) => {
   try {
-    const { page, limit, sort, ...query } = req.query;
-    const result = await clientService.getAll(query, { page, limit, sort }, req.user);
+    const { page, limit, ...query } = req.query;
+    const result = await clientService.getAll(query, { page, limit }, req.user);
     ApiResponse.paginated(res, result.clients, result.pagination);
   } catch (error) {
     next(error);

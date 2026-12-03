@@ -137,14 +137,17 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
 
   const onSubmit = async (data) => {
     try {
+      // Empty optionals are dropped on create, but sent as null on edit: JSON drops undefined, and the server keeps
+      // any field it doesn't receive, so a cleared phone, GST or PAN would stay.
+      const empty = isEditing ? null : undefined;
       const payload = {
         brand: ventureFixed ? undefined : data.brand,
         companyName: data.companyName,
         contactPerson: data.contactPerson,
         email: data.email,
-        phone: data.phone || undefined,
-        gstNumber: data.gstNumber ? data.gstNumber.toUpperCase().trim() : undefined,
-        panNumber: data.panNumber ? data.panNumber.toUpperCase().trim() : undefined,
+        phone: data.phone || empty,
+        gstNumber: (data.gstNumber || '').toUpperCase().trim() || empty,
+        panNumber: (data.panNumber || '').toUpperCase().trim() || empty,
         address: {
           street: (data.address?.street || '').trim(),
           city: (data.address?.city || '').trim(),
