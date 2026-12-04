@@ -112,7 +112,8 @@ export default function Dashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector((state) => state.auth.user);
-  const isEmployee = user?.role === 'employee';
+  // HR gets the employee view, as in the sidebar: the overview endpoint is for super admins, admins and team leads.
+  const isEmployee = ['employee', 'hr'].includes(user?.role);
   const { data, isLoading, isError } = useGetDashboardOverviewQuery(undefined, { skip: isEmployee });
 
   useEffect(() => {
