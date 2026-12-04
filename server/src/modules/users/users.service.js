@@ -53,8 +53,8 @@ export const listUsers = async (query, options, requester) => {
   }
 
   // Location teams are staff only; null also matches older accounts without the field.
-  if (query.location) {
-    filter.location = query.location === 'none' ? null : query.location;
+  if (query.officeLocation) {
+    filter.officeLocation = query.officeLocation === 'none' ? null : query.officeLocation;
     if (!query.role) filter.role = { $ne: 'client' };
   }
 
