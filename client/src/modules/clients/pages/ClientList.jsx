@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { setPageTitle } from '../../../app/store/uiSlice';
-import { Plus, UserCheck, Sparkles, Building2 } from 'lucide-react';
+import { Plus, UserCheck, UserX, Sparkles, Building2 } from 'lucide-react';
 import RefreshCwIcon from '../../../components/ui/RefreshCwIcon';
 import {
   useGetClientsQuery,
@@ -57,7 +57,8 @@ export default function ClientList() {
   const handleBrandChange = useCallback((brand) => {
     setActiveBrand(brand);
     setQueryParams((prev) => {
-      const next = { ...prev, page: 1, status: prev.status || 'active' };
+      const next = { ...prev, page: 1 };
+      if (!next.deleted) next.status = prev.status || 'active';
       if (brand) next.brand = brand;
       else delete next.brand;
       return next;
@@ -69,15 +70,22 @@ export default function ClientList() {
       const next = { ...prev, page: 1 };
       if (filters.search) next.search = filters.search;
       else delete next.search;
-      if (filters.status) next.status = filters.status;
-      else next.status = 'active';
+      // "deleted" is a super-admin view of soft-deleted clients, not a client status.
+      if (filters.status === 'deleted') {
+        next.deleted = 'true';
+        delete next.status;
+      } else {
+        delete next.deleted;
+        next.status = filters.status || 'active';
+      }
       return next;
     });
   }, []);
 
   const canCreate = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'team_lead'].includes(user.role);
-  const canEdit = canCreate;
-  const canDelete = canWriteModule(user, 'clients') && ['super_admin', 'admin'].includes(user.role);
+  // Deleted clients are read-only until restored from their detail page.
+  const canEdit = canCreate && !queryParams.deleted;
+  const canDelete = canWriteModule(user, 'clients') && user.role === 'super_admin' && !queryParams.deleted;
   const isSuperAdmin = user?.role === 'super_admin';
 
   const handleEdit = useCallback(
@@ -121,34 +129,52 @@ export default function ClientList() {
   }, [deleteTarget, deleteClient]);
 
   // Derived KPI metrics
-  // Derived KPI metrics
-  const totalCount = stats.total || 0;
-  const activeCount = stats.active || totalCount || 0;
-  const activePercent = totalCount > 0 ? Math.round((activeCount / totalCount) * 100) : 100;
+  const activeCount = stats.active ?? 0;
+  // With a venture tab picked, the cards describe that venture (byBrand / byBrandInactive hold its counts).
+  const brandName = LEAD_BRANDS.find((b) => b.value === activeBrand)?.label;
+  const brandActive = stats.byBrand?.[activeBrand] ?? 0;
+  const brandInactive = stats.byBrandInactive?.[activeBrand] ?? 0;
+  const cardActive = activeBrand ? brandActive : activeCount;
+  const cardTotal = activeBrand ? brandActive + brandInactive : stats.total || 0;
+  const activePercent = cardTotal > 0 ? Math.round((cardActive / cardTotal) * 100) : 0;
+  // byBrand holds active clients only, so this is ventures with at least one active client.
   const activeVenturesCount = Object.keys(stats.byBrand || {}).length;
+  // Venture tab counts follow the status filter, so a tab's number is what it lists. No counts for Deleted.
+  const showVentureCounts = !queryParams.deleted;
+  const inactiveView = queryParams.status === 'inactive';
+  const allVenturesCount = inactiveView ? stats.inactive ?? 0 : activeCount;
+  const ventureCounts = (inactiveView ? stats.byBrandInactive : stats.byBrand) || {};
 
   const kpis = [
     {
       title: 'Active Clients',
-      value: activeCount,
-      desc: 'Verified active corporate & individual accounts',
+      value: cardActive,
+      desc: brandName ? `Active ${brandName} accounts` : 'Verified active corporate & individual accounts',
       icon: UserCheck,
       iconColor: 'text-emerald-600 bg-emerald-50',
     },
     {
-      title: 'Client Retention',
+      title: 'Active Share',
       value: `${activePercent}%`,
-      desc: 'Active accounts conversion ratio',
+      desc: brandName ? `Active out of all ${brandName} client records` : 'Active accounts out of all client records',
       icon: Building2,
       iconColor: 'text-zinc-700 bg-zinc-100',
     },
-    {
-      title: 'Active Ventures',
-      value: activeVenturesCount,
-      desc: 'Brands with active clients',
-      icon: Sparkles,
-      iconColor: 'text-indigo-600 bg-indigo-50',
-    },
+    activeBrand
+      ? {
+        title: 'Inactive Clients',
+        value: brandInactive,
+        desc: `${brandName} records not active, mostly leads not yet won`,
+        icon: UserX,
+        iconColor: 'text-zinc-700 bg-zinc-100',
+      }
+      : {
+        title: 'Active Ventures',
+        value: activeVenturesCount,
+        desc: 'Brands with active clients',
+        icon: Sparkles,
+        iconColor: 'text-indigo-600 bg-indigo-50',
+      },
   ];
 
   return (
@@ -250,18 +276,20 @@ export default function ClientList() {
           )}
         >
           <span>All Ventures</span>
-          <span
-            className={cn(
-              'px-1.5 py-0.2 rounded-full text-[10px]',
-              !activeBrand ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-500'
-            )}
-          >
-            {activeCount}
-          </span>
+          {showVentureCounts && (
+            <span
+              className={cn(
+                'px-1.5 py-0.2 rounded-full text-[10px]',
+                !activeBrand ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-500'
+              )}
+            >
+              {allVenturesCount}
+            </span>
+          )}
         </button>
 
         {LEAD_BRANDS.map((b) => {
-          const count = stats.byBrand?.[b.value] || 0;
+          const count = ventureCounts[b.value] || 0;
           const meta = BRAND_METAS[b.value];
           const isSelected = activeBrand === b.value;
 
@@ -293,14 +321,16 @@ export default function ClientList() {
                 </div>
               )}
               <span>{b.label}</span>
-              <span
-                className={cn(
-                  'px-1.5 py-0.2 rounded-full text-[10px]',
-                  isSelected ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-500'
-                )}
-              >
-                {count}
-              </span>
+              {showVentureCounts && (
+                <span
+                  className={cn(
+                    'px-1.5 py-0.2 rounded-full text-[10px]',
+                    isSelected ? 'bg-white/20 text-white' : 'bg-zinc-100 text-zinc-500'
+                  )}
+                >
+                  {count}
+                </span>
+              )}
             </button>
           );
         })}
@@ -352,10 +382,10 @@ export default function ClientList() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
-        title="Delete Client Profile?"
+        title="Delete this client?"
         message={
           deleteTarget
-            ? `Are you sure you want to delete client "${deleteTarget.companyName}"? This action cannot be undone.`
+            ? `"${deleteTarget.companyName}" leaves the client list and pickers. Its projects, quotations, invoices and meetings keep it, and a super admin can restore it.`
             : ''
         }
       />

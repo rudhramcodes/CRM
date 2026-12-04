@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createClientSchema, updateClientSchema } from '../client.validation.js';
+import { clientsQuerySchema, createClientSchema, updateClientSchema } from '../client.validation.js';
 
 describe('createClientSchema & updateClientSchema phone validation', () => {
   it('accepts 9 digit South Africa phone numbers with country code (+27 747464738)', () => {
@@ -65,5 +65,15 @@ describe('createClientSchema & updateClientSchema phone validation', () => {
   it('validates updateClientSchema with South Africa phone number', () => {
     const result = updateClientSchema.safeParse({ phone: '+27 747464738' });
     expect(result.success).toBe(true);
+  });
+});
+
+describe('clientsQuerySchema paging', () => {
+  it.each([['1', true], ['100', true], ['101', false], ['500', false], ['0', false]])('limit %s is accepted: %s', (limit, ok) => {
+    expect(clientsQuerySchema.safeParse({ limit }).success).toBe(ok);
+  });
+
+  it('defaults to page 1 of 10 and drops an unsupported sort', () => {
+    expect(clientsQuerySchema.parse({ sort: 'companyName' })).toEqual({ page: 1, limit: 10, deleted: false });
   });
 });

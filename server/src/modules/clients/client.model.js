@@ -114,6 +114,10 @@ const clientSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    // Soft delete: the record stays so invoices, payments, projects and meetings keep their client.
+    isDeleted: { type: Boolean, default: false },
+    deletedAt: { type: Date, default: null },
+    deletedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   {
     timestamps: true,
@@ -130,6 +134,12 @@ clientSchema.index({ status: 1 });
 clientSchema.index({ createdAt: -1 });
 clientSchema.index({ user: 1 }, { unique: true, sparse: true });
 clientSchema.index({ companyName: 'text', email: 'text', contactPerson: 'text' });
+clientSchema.index({ isDeleted: 1 });
+
+// Live clients. `$ne: true` also matches clients saved before the field existed, so no backfill is needed.
+// Lookups that feed linked records (invoice filters by venture, revenue, populate) must not use it.
+export const NOT_DELETED = { isDeleted: { $ne: true } };
+export const DELETED_CLIENT_MESSAGE = 'This client was deleted. A super admin can restore it.';
 
 const Client = mongoose.model('Client', clientSchema);
 

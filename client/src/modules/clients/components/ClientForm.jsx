@@ -113,6 +113,8 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
   const [updateClient, { isLoading: isUpdating }] = useUpdateClientMutation();
 
   const isEditing = !!client;
+  // The venture is fixed at creation (the client ID is coded from it); only an old client without one picks it on edit.
+  const ventureFixed = isEditing && !!client.brand;
   const formValues = useMemo(() => getFormValues(client), [client]);
 
   const {
@@ -135,14 +137,17 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
 
   const onSubmit = async (data) => {
     try {
+      // Empty optionals are dropped on create, but sent as null on edit: JSON drops undefined, and the server keeps
+      // any field it doesn't receive, so a cleared phone, GST or PAN would stay.
+      const empty = isEditing ? null : undefined;
       const payload = {
-        brand: data.brand,
+        brand: ventureFixed ? undefined : data.brand,
         companyName: data.companyName,
         contactPerson: data.contactPerson,
         email: data.email,
-        phone: data.phone || undefined,
-        gstNumber: data.gstNumber ? data.gstNumber.toUpperCase().trim() : undefined,
-        panNumber: data.panNumber ? data.panNumber.toUpperCase().trim() : undefined,
+        phone: data.phone || empty,
+        gstNumber: (data.gstNumber || '').toUpperCase().trim() || empty,
+        panNumber: (data.panNumber || '').toUpperCase().trim() || empty,
         address: {
           street: (data.address?.street || '').trim(),
           city: (data.address?.city || '').trim(),
@@ -167,6 +172,26 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
         onSuccess ? onSuccess(created?.data?.client) : navigate('/clients');
       }
     } catch (error) {
+      // A deleted client still holds this GST number. The server sends its id only to super admins, who get Restore.
+      const deletedId = error?.data?.errors?.[0]?.deletedClientId;
+      if (deletedId) {
+        toast.error((t) => (
+          <span className="flex items-center gap-3">
+            A deleted client has this GST number.
+            <button
+              type="button"
+              className="font-semibold underline cursor-pointer"
+              onClick={() => {
+                toast.dismiss(t.id);
+                navigate(`/clients/${deletedId}`);
+              }}
+            >
+              Restore
+            </button>
+          </span>
+        ), { duration: 8000 });
+        return;
+      }
       toast.error(getFieldErrors(error));
     }
   };
@@ -199,14 +224,16 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
 
       {/* Primary Details Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-        <FormSelect
-          name="brand"
-          control={control}
-          label="Brand / Venture *"
-          options={BRANDS}
-          placeholder="Select brand / venture"
-          error={errors.brand?.message}
-        />
+        {!ventureFixed && (
+          <FormSelect
+            name="brand"
+            control={control}
+            label="Brand / Venture *"
+            options={BRANDS}
+            placeholder="Select brand / venture"
+            error={errors.brand?.message}
+          />
+        )}
 
         <FormInput
           label="Company Name *"

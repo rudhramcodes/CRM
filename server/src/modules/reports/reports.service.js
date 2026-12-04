@@ -1,5 +1,5 @@
 import Lead from '../leads/lead.model.js';
-import Client from '../clients/client.model.js';
+import Client, { NOT_DELETED } from '../clients/client.model.js';
 import Invoice from '../invoices/invoice.model.js';
 import { invoiceCollectionStages } from '../payments/payment.collections.js';
 import Payment from '../payments/payment.model.js';
@@ -133,19 +133,21 @@ export const getClientReport = async (from, to) => {
 
   // By status - NO date filter (shows all-time distribution for pie chart)
   const byStatus = await Client.aggregate([
+    { $match: { ...NOT_DELETED } },
     { $group: { _id: '$status', count: { $sum: 1 } } },
     { $project: { _id: 0, status: '$_id', count: 1 } },
   ]);
 
   // By brand - NO date filter (shows all-time distribution)
   const byBrand = await Client.aggregate([
+    { $match: { ...NOT_DELETED } },
     { $group: { _id: '$brand', count: { $sum: 1 } } },
     { $sort: { count: -1 } },
     { $project: { _id: 0, brand: '$_id', count: 1 } },
   ]);
 
   // Monthly new clients - WITH date filter (shows trend over time)
-  const matchStage = dateFilter ? { createdAt: dateFilter } : {};
+  const matchStage = dateFilter ? { ...NOT_DELETED, createdAt: dateFilter } : { ...NOT_DELETED };
   const monthly = await Client.aggregate([
     { $match: matchStage },
     {
@@ -159,9 +161,9 @@ export const getClientReport = async (from, to) => {
   ]);
 
   // Total counts
-  const total = await Client.countDocuments();
-  const active = await Client.countDocuments({ status: 'active' });
-  const converted = await Client.countDocuments({ convertedFrom: { $ne: null } });
+  const total = await Client.countDocuments({ ...NOT_DELETED });
+  const active = await Client.countDocuments({ ...NOT_DELETED, status: 'active' });
+  const converted = await Client.countDocuments({ ...NOT_DELETED, convertedFrom: { $ne: null } });
 
   return {
     summary: { total, active, converted },

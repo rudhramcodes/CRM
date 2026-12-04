@@ -105,7 +105,10 @@ export const clientsQuerySchema = z.object({
   search: z.string().optional(),
   status: z.enum(['active', 'inactive']).optional(),
   brand: z.string().optional(),
+  // 'true' lists deleted clients instead of live ones (super admins only; the service checks).
+  deleted: z.enum(['true', 'false']).optional().transform((v) => v === 'true'),
   page: z.coerce.number().int().positive().optional().default(1),
-  limit: z.coerce.number().int().positive().max(500).optional().default(10),
-  sort: z.string().optional(),
+  // Same cap as paginate(): a larger page is refused rather than quietly cut to 100.
+  limit: z.coerce.number().int().positive().max(100).optional().default(10),
+  // No sort option: the list is always newest first (paginate's default).
 });
