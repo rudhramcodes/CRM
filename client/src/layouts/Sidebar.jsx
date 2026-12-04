@@ -9,7 +9,7 @@ import { useGetOrgSettingsQuery } from '../services/settingsApi';
 import { useGetUnreadCountQuery } from '../services/notificationApi';
 import { toggleSidebar } from '../app/store/uiSlice';
 import { logout } from '../app/store/authSlice';
-import { canAccessPayroll } from '../utils/access';
+import { canAccessPayroll, roleAllowed } from '../utils/access';
 
 const SECTIONS = [
   { id: 'overview', label: 'Overview', paths: ['/dashboard'] },
@@ -52,16 +52,16 @@ export default function Sidebar({ open, onClose }) {
   // On desktop (>= 1024px), sidebar follows sidebarOpen (w-64 vs w-20).
   const isExpanded = isDesktop ? sidebarOpen : true;
 
-  const isEmployee = user?.role === 'employee';
+  const isEmployee = ['employee', 'hr'].includes(user?.role);
   const isSalesPerson =
     user?.role === 'super_admin' ||
     user?.role === 'admin' ||
-    user?.role === 'manager' ||
+    user?.role === 'team_lead' ||
     user?.department?.toLowerCase() === 'sales' ||
     user?.profile?.department?.toLowerCase() === 'sales';
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
-    if (!user || !item.roles.includes(user.role)) return false;
+    if (!user || !roleAllowed(item.roles, user.role)) return false;
     if (item.payrollOnly && !canAccessPayroll(user)) return false;
     if ((item.path === '/leads' || item.path === '/clients') && isEmployee && !isSalesPerson
       && !user.readOnlyModules?.includes(item.path.slice(1))) {

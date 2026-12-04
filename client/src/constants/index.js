@@ -20,7 +20,8 @@ import {
 export const ROLES = {
   SUPER_ADMIN: 'super_admin',
   ADMIN: 'admin',
-  MANAGER: 'manager',
+  TEAM_LEAD: 'team_lead', // shown as "Team Lead"
+  HR: 'hr',
   EMPLOYEE: 'employee',
   CLIENT: 'client',
 };
@@ -191,23 +192,23 @@ export const LEAD_SOURCES = [
 ];
 
 export const NAV_ITEMS = [
-  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { label: 'Leads', path: '/leads', icon: Users, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { label: 'Clients', path: '/clients', icon: UserCheck, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { label: 'Meetings', path: '/meetings', icon: Calendar, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { label: 'Projects', path: '/projects', icon: FolderKanban, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { label: 'Tasks', path: '/tasks', icon: ListTodo, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { label: 'Dashboard', path: '/dashboard', icon: LayoutDashboard, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { label: 'Leads', path: '/leads', icon: Users, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { label: 'Clients', path: '/clients', icon: UserCheck, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { label: 'Meetings', path: '/meetings', icon: Calendar, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { label: 'Projects', path: '/projects', icon: FolderKanban, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { label: 'Tasks', path: '/tasks', icon: ListTodo, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   { label: 'Quotations', path: '/quotations', icon: FileSignature, roles: ['super_admin', 'admin'] },
   { label: 'Invoices', path: '/invoices', icon: Receipt, roles: ['super_admin', 'admin'] },
   { label: 'Payments', path: '/payments', icon: CreditCard, roles: ['super_admin', 'admin'] },
   { label: 'Reports', path: '/reports', icon: BarChart3, roles: ['super_admin', 'admin'] },
-  { label: 'Payroll', path: '/payroll', icon: Wallet, roles: ['super_admin', 'admin', 'manager', 'employee'], payrollOnly: true },
-  { label: 'My Payslips', path: '/my-payslips', icon: Wallet, roles: ['admin', 'manager', 'employee'] },
-  { label: 'Attendance', path: '/attendance', icon: ClipboardCheck, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { label: 'Freelancers', path: '/freelancers', icon: BriefcaseBusiness, roles: ['super_admin', 'admin', 'manager'] },
-  { label: 'Notifications', path: '/notifications', icon: Bell, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { label: 'Payroll', path: '/payroll', icon: Wallet, roles: ['super_admin', 'admin', 'team_lead', 'employee'], payrollOnly: true },
+  { label: 'My Payslips', path: '/my-payslips', icon: Wallet, roles: ['admin', 'team_lead', 'employee'] },
+  { label: 'Attendance', path: '/attendance', icon: ClipboardCheck, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { label: 'Freelancers', path: '/freelancers', icon: BriefcaseBusiness, roles: ['super_admin', 'admin', 'team_lead'] },
+  { label: 'Notifications', path: '/notifications', icon: Bell, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   { label: 'Users', path: '/users', icon: Users, roles: ['super_admin', 'admin'] },
-  { label: 'Settings', path: '/settings', icon: Settings, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { label: 'Settings', path: '/settings', icon: Settings, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
 ];
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';

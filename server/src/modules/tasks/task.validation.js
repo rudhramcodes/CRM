@@ -76,6 +76,8 @@ export const tasksQuerySchema = z.object({
   dueDateTo: z.string().optional(),
   parent: z.string().optional(),
   reviewer: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+  team: z.string().regex(/^[a-f\d]{24}(,[a-f\d]{24})*$/i, 'Invalid team id').optional(), // one or more team ids: tasks their people own, help on or gave
+  involves: z.string().regex(/^[a-f\d]{24}$/i).optional(), // owns, helps on or gave it (dashboard "Mine")
   open: z.enum(['true', 'false']).optional(), // true: everything not done yet
   doneSince: z.string().optional(), // done on or after this date (My Day's "Done today")
   sort: taskSort.optional().default('-createdAt'),
@@ -124,4 +126,16 @@ export const bulkUpdateSchema = z.object({
 export const addCommentSchema = z.object({
   text: z.string().trim().max(5000).optional().default(''),
   replyTo: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+});
+
+const ymdDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
+export const reportQuerySchema = z.object({
+  from: ymdDate.optional(),
+  to: ymdDate.optional(),
+  team: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid team').optional(),
+});
+
+export const dashboardQuerySchema = z.object({
+  scope: z.enum(['me', 'team', 'all']).optional(),
+  team: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid team').optional(),
 });

@@ -16,7 +16,7 @@ const LABELS = {
   reviewer: 'reviewer', recurring: 'repeat', dependsOn: 'dependencies', parent: 'parent task',
 };
 
-export const isManagerRole = (user) => ['manager', 'admin', 'super_admin'].includes(user?.role);
+export const isManagerRole = (user) => ['team_lead', 'hr', 'admin', 'super_admin'].includes(user?.role);
 export const isReviewer = (task, user) => !!idOf(user) && idOf(user) === idOf(task.reviewer || task.createdBy);
 export const canManageTask = (task, user) => {
   const me = idOf(user);
@@ -53,7 +53,7 @@ export const editBlockReason = (task, data, user) => {
   if (!isOnTask(task, user)) return 'Only people on this task can change it. You can follow it and chat on it.';
   const changed = MANAGED_FIELDS.filter((k) => data[k] !== undefined && !sameValue(task[k], data[k]));
   if (!changed.length) return null;
-  return `Only ${task.createdBy?.name || 'the task creator'} or a manager can change the ${changed.map((k) => LABELS[k]).join(', ')}.`;
+  return `Only ${task.createdBy?.name || 'the task creator'} or a team lead can change the ${changed.map((k) => LABELS[k]).join(', ')}.`;
 };
 
 // Guards for the smaller routes (checklist, time, dependencies, subtasks).
@@ -61,5 +61,5 @@ export const assertCanWork = (task, user) => {
   if (!canWorkTask(task, user)) throw ApiError.forbidden('Only people on this task can change it. You can follow it and chat on it.');
 };
 export const assertCanManage = (task, user) => {
-  if (!canManageTask(task, user)) throw ApiError.forbidden(`Only ${task.createdBy?.name || 'the task creator'} or a manager can change this.`);
+  if (!canManageTask(task, user)) throw ApiError.forbidden(`Only ${task.createdBy?.name || 'the task creator'} or a team lead can change this.`);
 };

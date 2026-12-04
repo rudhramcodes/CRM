@@ -24,7 +24,7 @@ let boss; let admin; let owner;
 
 describe.skipIf(!up)('soft-deleting clients (database)', () => {
   beforeAll(async () => {
-    [boss, admin, owner] = await Promise.all([mk('Boss', 'super_admin'), mk('Asha', 'admin'), mk('Meera', 'manager')]);
+    [boss, admin, owner] = await Promise.all([mk('Boss', 'super_admin'), mk('Asha', 'admin'), mk('Meera', 'team_lead')]);
   });
   afterAll(async () => {
     if (!up) return;

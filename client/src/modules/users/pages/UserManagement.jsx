@@ -20,7 +20,8 @@ import { formatCurrencyExact, formatDate } from '../../../utils/formatters';
 const ROLES_LIST = [
   { value: 'super_admin', label: 'Super Admin' },
   { value: 'admin', label: 'Admin' },
-  { value: 'manager', label: 'Manager' },
+  { value: 'team_lead', label: 'Team Lead' },
+  { value: 'hr', label: 'HR' },
   { value: 'employee', label: 'Employee' },
   { value: 'client', label: 'Client' },
 ];
@@ -30,7 +31,8 @@ const CREATABLE_ROLES = ROLES_LIST.filter((role) => !['super_admin', 'client'].i
 const ROLE_COLORS = {
   super_admin: 'bg-purple-100 text-purple-700',
   admin: 'bg-blue-100 text-blue-700',
-  manager: 'bg-amber-100 text-amber-700',
+  team_lead: 'bg-amber-100 text-amber-700',
+  hr: 'bg-rose-100 text-rose-700',
   employee: 'bg-zinc-100 text-zinc-700',
   client: 'bg-green-100 text-green-700',
 };

@@ -6,7 +6,7 @@ import { ROLES } from '../../constants/index.js';
 import { createFreelancerSchema, updateFreelancerSchema, freelancersQuerySchema } from './freelancer.validation.js';
 
 const router = Router();
-const managers = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER];
+const managers = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD];
 
 router.use(verifyToken);
 router.get('/stats', authorize(...managers), controller.stats);

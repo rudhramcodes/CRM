@@ -46,7 +46,7 @@ export default function ProjectMessageFeed({ projectId }) {
     ? mentionUsers.filter((u) => u.name?.toLowerCase().includes(mentionQuery.toLowerCase()))
     : mentionUsers;
 
-  const canPost = user && ['super_admin', 'admin', 'manager', 'employee'].includes(user.role);
+  const canPost = user && ['super_admin', 'admin', 'team_lead', 'employee'].includes(user.role);
 
   const isNearBottom = useCallback(() => {
     const el = listRef.current;

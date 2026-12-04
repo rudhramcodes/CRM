@@ -31,7 +31,7 @@ export default function FreelancerList() {
   const freelancers = data?.data || [];
   const pagination = data?.pagination || {};
   const stats = statsData?.data || {};
-  const canManage = ['super_admin', 'admin', 'manager'].includes(user?.role);
+  const canManage = ['super_admin', 'admin', 'team_lead'].includes(user?.role);
 
   useEffect(() => { dispatch(setPageTitle('Freelancers')); }, [dispatch]);
 

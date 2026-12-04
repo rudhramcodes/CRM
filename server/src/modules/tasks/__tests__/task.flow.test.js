@@ -42,7 +42,7 @@ describe('who may change what (taskRules)', async () => {
 
   it('lets the creator and managers change anything', () => {
     expect(editBlockReason(t, { priority: 'urgent', title: 'New' }, { _id: 'boss', role: 'employee' })).toBeNull();
-    expect(editBlockReason(t, { assignedTo: 'amit' }, { _id: 'x', role: 'manager' })).toBeNull();
+    expect(editBlockReason(t, { assignedTo: 'amit' }, { _id: 'x', role: 'team_lead' })).toBeNull();
     expect(canManageTask({ ...t, reviewer: 'amit' }, stranger)).toBe(true);
   });
   it('lets the owner and helpers move the work along', () => {
@@ -52,7 +52,7 @@ describe('who may change what (taskRules)', async () => {
     expect(editBlockReason(t, { assignedTo: 'rahul' }, rahul)).toBeNull(); // same owner, populated vs id
   });
   it('stops the doer from changing priority, title or people', () => {
-    expect(editBlockReason(t, { priority: 'low' }, rahul)).toBe('Only Faizal or a manager can change the priority.');
+    expect(editBlockReason(t, { priority: 'low' }, rahul)).toBe('Only Faizal or a team lead can change the priority.');
     expect(editBlockReason(t, { title: 'x', assignedTo: 'amit' }, sana)).toMatch(/title, assignee/);
   });
   it('stops people who are not on the task', () => {

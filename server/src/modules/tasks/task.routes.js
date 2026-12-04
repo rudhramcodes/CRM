@@ -10,19 +10,28 @@ import {
   createTaskSchema, updateTaskSchema, tasksQuerySchema,
   addDependencySchema, addTimeEntrySchema, addChecklistSchema,
   updateChecklistSchema, reorderChecklistSchema, reorderTasksSchema,
-  bulkUpdateSchema, addCommentSchema,
+  bulkUpdateSchema, addCommentSchema, dashboardQuerySchema, reportQuerySchema,
 } from './task.validation.js';
 import * as ctrl from './task.controller.js';
+import { assertVisible } from './task.service.js';
 
 const router = Router();
 router.use(verifyToken);
+// Every /:id route: a task outside your view (your work, your projects, your team) is "not found".
+router.param('id', (req, _res, next, id) => {
+  if (!/^[a-f\d]{24}$/i.test(id)) return next();
+  assertVisible(id, req.user).then(() => next(), next);
+});
 
-const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE];
+const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE];
 const taskReadAuth = [authorize(...STAFF, ROLES.CLIENT), attachClientProfile];
 
 // Must be before /:id routes to avoid Express matching as id param
 router.get('/watching', ...taskReadAuth, ctrl.getWatchedTasks);
 router.get('/workload', authorize(...STAFF), ctrl.workload);
+router.get('/dashboard', authorize(...STAFF), validateQuery(dashboardQuerySchema), ctrl.dashboard);
+router.get('/report', authorize(...STAFF), validateQuery(reportQuerySchema), ctrl.report);
+router.get('/report/:userId([a-fA-F0-9]{24})', authorize(...STAFF), ctrl.scorecard);
 router.patch('/reorder', authorize(...STAFF), validate(reorderTasksSchema), ctrl.reorderTasks);
 router.patch('/bulk', authorize(...STAFF), validate(bulkUpdateSchema), ctrl.bulkUpdate);
 

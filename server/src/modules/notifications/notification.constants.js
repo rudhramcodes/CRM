@@ -7,6 +7,8 @@ export const NOTIFICATION_TYPES = {
   TASK_REVIEW_REQUESTED: 'task_review_requested',
   TASK_REVIEW_REMINDER: 'task_review_reminder',
   TASK_REVIEW_LATE: 'task_review_late',
+  TASK_OVERDUE: 'task_overdue',
+  TASK_DIGEST: 'task_digest',
   TASK_CHANGES_REQUESTED: 'task_changes_requested',
   TASK_APPROVED: 'task_approved',
   MENTION: 'mention',
@@ -202,6 +204,18 @@ export const NOTIFICATION_TEMPLATES = {
       ? `${d.reviewerName} hasn't reviewed "${d.taskTitle}" yet (sent by ${d.ownerName})`
       : `"${d.taskTitle}" has waited more than 1 hour for your review`),
     priority: NOTIFICATION_PRIORITIES.HIGH,
+    channels: { email: false, cliq: false },
+  },
+  task_overdue: {
+    title: 'Task is overdue',
+    message: (d) => `${d.ownerName}'s "${d.taskTitle}" is ${d.days} ${d.days === 1 ? 'day' : 'days'} past its deadline`,
+    priority: NOTIFICATION_PRIORITIES.HIGH,
+    channels: { email: false, cliq: false },
+  },
+  task_digest: {
+    title: 'Your team this week',
+    message: (d) => d.text,
+    priority: NOTIFICATION_PRIORITIES.MEDIUM,
     channels: { email: false, cliq: false },
   },
   task_changes_requested: {

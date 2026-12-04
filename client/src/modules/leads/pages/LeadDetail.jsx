@@ -169,7 +169,7 @@ export default function LeadDetail() {
   const brandMeta = lead?.brand ? BRAND_METAS[lead.brand] : null;
   const brandObj = LEAD_BRANDS.find((b) => b.value === lead?.brand);
   // A deleted lead (only admins can open one) is read-only until it's restored.
-  const canManage = canWriteModule(user, 'leads') && ['super_admin', 'admin', 'manager', 'employee'].includes(user.role) && !lead?.isDeleted;
+  const canManage = canWriteModule(user, 'leads') && ['super_admin', 'admin', 'team_lead', 'employee'].includes(user.role) && !lead?.isDeleted;
   const canRestore = lead?.isDeleted && ['super_admin', 'admin'].includes(user.role);
   const restore = async () => {
     try {

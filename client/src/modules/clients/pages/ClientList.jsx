@@ -82,7 +82,7 @@ export default function ClientList() {
     });
   }, []);
 
-  const canCreate = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'manager'].includes(user.role);
+  const canCreate = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'team_lead'].includes(user.role);
   // Deleted clients are read-only until restored from their detail page.
   const canEdit = canCreate && !queryParams.deleted;
   const canDelete = canWriteModule(user, 'clients') && user.role === 'super_admin' && !queryParams.deleted;

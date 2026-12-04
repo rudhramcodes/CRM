@@ -9,7 +9,7 @@ beforeEach(() => vi.spyOn(leadRepository, 'findByPhone').mockResolvedValue(null)
 const deleted = () => ({ _id: 'deleted1', isDeleted: true, isRead: true, convertedToClient: 'c1', save: vi.fn() });
 
 describe('deleted lead email', () => {
-  it.each([['admin', 'deleted1'], ['super_admin', 'deleted1'], ['manager', undefined]])(
+  it.each([['admin', 'deleted1'], ['super_admin', 'deleted1'], ['team_lead', undefined]])(
     'refuses with "A deleted lead has this email" and shares the id only with admins: %s',
     async (role, id) => {
       vi.spyOn(leadRepository, 'findByEmail').mockResolvedValue(deleted());
@@ -24,7 +24,7 @@ describe('deleted lead email', () => {
 });
 
 describe('opening and restoring a deleted lead', () => {
-  it.each([['admin', true], ['manager', false]])('%s can open a deleted lead: %s', async (role, can) => {
+  it.each([['admin', true], ['team_lead', false]])('%s can open a deleted lead: %s', async (role, can) => {
     const lead = deleted();
     vi.spyOn(leadRepository, 'findById').mockImplementation(async (_id, isDeleted) => (isDeleted ? lead : null));
 

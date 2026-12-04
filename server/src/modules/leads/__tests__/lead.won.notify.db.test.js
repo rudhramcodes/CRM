@@ -23,7 +23,7 @@ let admin; let manager; let editor; let seller; let leadsOnly;
 describe.skipIf(!up)('won-lead alerts (database)', () => {
   beforeAll(async () => {
     [admin, manager, editor, seller, leadsOnly] = await Promise.all([
-      mk('Asha', 'admin'), mk('Meera', 'manager'), mk('Ravi', 'employee'),
+      mk('Asha', 'admin'), mk('Meera', 'team_lead'), mk('Ravi', 'employee'),
       mk('Pooja', 'employee', ['leads', 'clients']), mk('Kiran', 'employee', ['leads']),
     ]);
   }, 30000);

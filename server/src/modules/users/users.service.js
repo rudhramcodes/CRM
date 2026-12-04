@@ -220,7 +220,7 @@ export const getPortalStaff = async () => {
   const { ROLES } = await import('../../constants/index.js');
   const { default: User } = await import('../auth/auth.model.js');
   const users = await User.find({
-    role: { $in: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE] },
+    role: { $in: [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.HR, ROLES.EMPLOYEE] },
     isActive: true,
   })
     .select('_id name email avatar role')

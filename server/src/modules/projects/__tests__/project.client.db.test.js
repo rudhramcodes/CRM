@@ -20,7 +20,7 @@ let owner; let member; let outsider; let admin; let clientUser; let client; let 
 describe.skipIf(!up)('projects and clients (database)', () => {
   beforeAll(async () => {
     [owner, member, outsider, admin, clientUser] = await Promise.all([
-      mk('Meera', 'manager'), mk('Rahul', 'employee'), mk('Amit', 'employee'), mk('Asha', 'admin'), mk('Priya', 'client'),
+      mk('Meera', 'team_lead'), mk('Rahul', 'employee'), mk('Amit', 'employee'), mk('Asha', 'admin'), mk('Priya', 'client'),
     ]);
     client = await Client.create({ companyName: 'Acme Weddings', contactPerson: 'Priya', email: 'priya@acme.test', brand: 'panigrahna', createdBy: admin._id, user: clientUser._id, status: 'active' });
     project = await svc.createProject({

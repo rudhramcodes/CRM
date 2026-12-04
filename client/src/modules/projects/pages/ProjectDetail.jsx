@@ -113,12 +113,12 @@ export default function ProjectDetail() {
   );
   const canManage = user && (
     ['super_admin', 'admin'].includes(user.role)
-    || (user.role === 'manager' && isProjectMember)
+    || (user.role === 'team_lead' && isProjectMember)
   );
   const canQC = user && ['super_admin', 'admin'].includes(user.role);
   const canDelete = user && ['super_admin', 'admin'].includes(user.role);
   const canEditTasks = user
-    && ['super_admin', 'admin', 'manager', 'employee'].includes(user.role)
+    && ['super_admin', 'admin', 'team_lead', 'employee'].includes(user.role)
     && isProjectMember;
 
   const handleDelete = () => setShowDeleteConfirm(true);

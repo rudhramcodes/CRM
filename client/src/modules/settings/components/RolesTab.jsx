@@ -2,12 +2,13 @@ import { useMemo, useState } from 'react';
 import { Check, Search, Shield, Users } from 'lucide-react';
 import { useGetRolesPermissionsQuery } from '../../../services/settingsApi';
 
-const ROLES = ['super_admin', 'admin', 'manager', 'employee', 'client'];
+const ROLES = ['super_admin', 'admin', 'team_lead', 'hr', 'employee', 'client'];
 
 const ROLE_META = {
   super_admin: { label: 'Super Admin', description: 'Full control across the entire workspace', tone: 'border-violet-200 bg-violet-50 text-violet-700' },
   admin: { label: 'Admin', description: 'Manage operations, people, and settings', tone: 'border-blue-200 bg-blue-50 text-blue-700' },
-  manager: { label: 'Manager', description: 'Coordinate teams, work, and reports', tone: 'border-amber-200 bg-amber-50 text-amber-700' },
+  team_lead: { label: 'Team Lead', description: 'Leads a department or brand team: sees and manages its tasks', tone: 'border-amber-200 bg-amber-50 text-amber-700' },
+  hr: { label: 'HR', description: 'Attendance, leaves, teams, and every task', tone: 'border-rose-200 bg-rose-50 text-rose-700' },
   employee: { label: 'Employee', description: 'Access assigned work and collaboration tools', tone: 'border-emerald-200 bg-emerald-50 text-emerald-700' },
   client: { label: 'Client', description: 'View shared projects, tasks, and billing', tone: 'border-zinc-200 bg-zinc-50 text-zinc-700' },
 };

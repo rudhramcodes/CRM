@@ -7,14 +7,15 @@ import RolesTab from '../components/RolesTab';
 import SecurityTab from '../components/SecurityTab';
 import IntegrationsTab from '../components/IntegrationsTab';
 import EmailTemplatesTab from '../components/EmailTemplatesTab';
+import { roleAllowed } from '../../../utils/access';
 
 const TABS = [
-  { id: 'profile', label: 'Profile', icon: User, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { id: 'notifications', label: 'Notifications', icon: Bell, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { id: 'profile', label: 'Profile', icon: User, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { id: 'notifications', label: 'Notifications', icon: Bell, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   { id: 'organization', label: 'Organization', icon: Building2, roles: ['super_admin', 'admin'] },
   { id: 'security', label: 'Security', icon: Lock, roles: ['super_admin', 'admin'] },
   { id: 'integrations', label: 'Integrations', icon: Plug, roles: ['super_admin', 'admin'] },
-  { id: 'email-templates', label: 'Email Templates', icon: Mail, roles: ['super_admin', 'admin', 'manager'] },
+  { id: 'email-templates', label: 'Email Templates', icon: Mail, roles: ['super_admin', 'admin', 'team_lead'] },
   { id: 'roles', label: 'Role Access', icon: Shield, roles: ['super_admin'] },
 ];
 
@@ -30,7 +31,7 @@ export default function SettingsPage() {
     } catch { return null; }
   }, []);
 
-  const visibleTabs = TABS.filter((t) => t.roles.includes(userRole));
+  const visibleTabs = TABS.filter((t) => roleAllowed(t.roles, userRole));
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);

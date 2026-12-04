@@ -2,10 +2,10 @@ import Task from './task.model.js';
 import ApiError from '../../utils/ApiError.js';
 
 const POPULATE_FIELDS = [
-  { path: 'assignedTo', select: 'name email avatar' },
-  { path: 'helpers', select: 'name email avatar' },
-  { path: 'createdBy', select: 'name email avatar' },
-  { path: 'reviewer', select: 'name email avatar' },
+  { path: 'assignedTo', select: 'name email avatar role' },
+  { path: 'helpers', select: 'name email avatar role' },
+  { path: 'createdBy', select: 'name email avatar role' },
+  { path: 'reviewer', select: 'name email avatar role' },
   { path: 'project', select: 'title client' },
   { path: 'parent', select: 'title status' },
   { path: 'dependsOn', select: 'title status' },
@@ -46,6 +46,7 @@ export const findAll = async (query, options = {}) => {
   if (query.reviewer) and.push({ $or: [{ reviewer: query.reviewer }, { reviewer: null, createdBy: query.reviewer }] });
   // "Assigned to X" means X owns it or helps on it.
   if (query.assignedTo) and.push({ $or: [{ assignedTo: query.assignedTo }, { helpers: query.assignedTo }] });
+  if (options.scope) and.push(options.scope); // only what this person may see (task.service visibleFilter)
   if (and.length) filter.$and = and;
 
   if (options.client) {

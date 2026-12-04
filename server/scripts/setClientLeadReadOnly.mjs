@@ -24,7 +24,7 @@ const run = async () => {
   const { default: config } = await import('../src/config/index.js');
   const { default: User } = await import('../src/modules/auth/auth.model.js');
   const { ROLES } = await import('../src/constants/index.js');
-  const readableRoles = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE];
+  const readableRoles = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE];
 
   if (!config.mongodbUri) throw new PreparationError('MONGODB_URI is required.');
   if (apply && !User.schema.path('readOnlyModules')) {

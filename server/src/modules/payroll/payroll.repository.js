@@ -2,7 +2,7 @@ import User from '../auth/auth.model.js';
 import { Attendance, Holiday, LeaveRequest } from '../attendance/attendance.model.js';
 import { PayrollRun, SalarySlip } from './payroll.model.js';
 
-export const STAFF_ROLES = ['admin', 'manager', 'employee'];
+export const STAFF_ROLES = ['admin', 'team_lead', 'hr', 'employee'];
 
 export const findStaffUsers = async () =>
   User.find({ role: { $in: STAFF_ROLES } })

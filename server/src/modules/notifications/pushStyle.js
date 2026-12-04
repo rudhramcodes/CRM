@@ -13,6 +13,8 @@ const STYLES = {
   // Tasks
   task_assigned: { channelId: 'tasks', interruptionLevel: 'active', categoryId: 'task_new' },
   task_due_soon: { channelId: 'tasks', interruptionLevel: 'active', categoryId: 'open' },
+  task_overdue: { channelId: 'tasks', interruptionLevel: 'active', categoryId: 'open' },
+  task_digest: { channelId: 'tasks', interruptionLevel: 'passive' },
   task_approved: { channelId: 'tasks', interruptionLevel: 'active' },
   task_reassigned: { channelId: 'tasks', interruptionLevel: 'active', categoryId: 'open' },
   task_rescheduled: { channelId: 'tasks', interruptionLevel: 'active', categoryId: 'open' },

@@ -5,7 +5,7 @@ import { Counter, EmployeeProfile } from '../src/modules/employees/employee.mode
 import { generateEmployeeId } from '../src/modules/employees/employee.service.js';
 import logger from '../src/utils/logger.js';
 
-const STAFF_ROLES = ['admin', 'manager', 'employee'];
+const STAFF_ROLES = ['admin', 'team_lead', 'employee'];
 
 const sequenceFromEmployeeId = (employeeId) => {
   const match = String(employeeId || '').match(/(\d+)$/);

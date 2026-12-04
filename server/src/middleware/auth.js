@@ -44,7 +44,9 @@ export const authorize = (...roles) => {
     if (!req.user) {
       return next(ApiError.unauthorized('Authentication required'));
     }
-    if (!roles.includes(req.user.role)) {
+    // HR is staff: it gets in wherever employees do; routes add 'hr' themselves for more.
+    const ok = roles.includes(req.user.role) || (req.user.role === 'hr' && roles.includes('employee'));
+    if (!ok) {
       return next(ApiError.forbidden('You do not have permission to perform this action'));
     }
     next();

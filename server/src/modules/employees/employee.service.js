@@ -4,7 +4,7 @@ import { isPayrollAdmin } from '../../utils/payrollAccess.js';
 import * as employeeRepository from './employee.repository.js';
 
 export const EMPLOYEE_ID_PREFIX = 'RUD-EMP-';
-const STAFF_ROLES = [ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE];
+const STAFF_ROLES = [ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.HR, ROLES.EMPLOYEE];
 const COMPENSATION_FIELDS = [
   'monthlyGrossSalary',
   'salaryEffectiveFrom',

@@ -37,6 +37,6 @@ router.get('/integrations', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN), settingsC
 router.put('/integrations', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN), validate(updateIntegrationSchema), settingsController.updateIntegrationSettings);
 
 // Email Template Previews for Developers/Designers (authenticated staff)
-router.get('/email-previews', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE), settingsController.getEmailPreviews);
+router.get('/email-previews', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE), settingsController.getEmailPreviews);
 
 export default router;

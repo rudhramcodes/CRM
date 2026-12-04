@@ -96,10 +96,10 @@ export default function ClientDetail() {
   };
 
   const isSuperAdminWriter = canWriteModule(user, 'clients') && user.role === 'super_admin';
-  const canManage = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'manager'].includes(user.role) && !deleted;
+  const canManage = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'team_lead'].includes(user.role) && !deleted;
   const canDelete = isSuperAdminWriter && !deleted;
   const canRestore = isSuperAdminWriter && deleted;
-  const canScheduleMeeting = user && ['super_admin', 'admin', 'manager'].includes(user.role) && !deleted;
+  const canScheduleMeeting = user && ['super_admin', 'admin', 'team_lead'].includes(user.role) && !deleted;
 
   if (isLoading) {
     return <DetailSkeleton />;

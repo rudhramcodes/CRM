@@ -19,7 +19,7 @@ import {
 
 const router = Router();
 
-const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE];
+const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE];
 
 const meetingReadAuth = [...STAFF.map((r) => r), ROLES.CLIENT];
 const meetingReadMiddlewares = [authorize(...meetingReadAuth), attachClientProfile];
@@ -66,55 +66,55 @@ router.post(
 
 router.patch(
   '/:id',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   validate(updateMeetingSchema),
   meetingController.update,
 );
 
 router.patch(
   '/:id/notes',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(meetingNotesSchema),
   meetingController.updateNotes,
 );
 
 router.post(
   '/:id/action-items',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(addActionItemSchema),
   meetingController.addActionItem,
 );
 
 router.patch(
   '/:id/action-items/:itemId',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(updateActionItemSchema),
   meetingController.updateActionItem,
 );
 
 router.delete(
   '/:id/action-items/:itemId',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   meetingController.removeActionItem,
 );
 
 router.post(
   '/:id/action-items/:itemId/convert',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   validate(convertActionItemSchema),
   meetingController.convertActionItem,
 );
 
 router.post(
   '/generate-link',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   validate(generateLinkSchema),
   meetingController.generateLink,
 );
 
 router.post(
   '/:id/regenerate-meet-link',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   meetingController.regenerateMeetLink,
 );
 

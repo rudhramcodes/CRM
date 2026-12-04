@@ -3,7 +3,7 @@ import ApiError from '../../utils/ApiError.js';
 import * as attendanceService from './attendance.service.js';
 
 const canViewOthersAttendance = (user) =>
-  ['super_admin', 'admin', 'manager'].includes(user?.role);
+  ['super_admin', 'admin', 'team_lead', 'hr'].includes(user?.role);
 
 const scopedEmployeeId = (req, requestedId) => {
   if (!canViewOthersAttendance(req.user)) return req.user._id;

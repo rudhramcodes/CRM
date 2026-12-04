@@ -182,7 +182,7 @@ export const createLead = async (data, user) => {
 
   // Send email to super_admin, admin, manager
   const emailRecipients = allUsers
-    .filter((u) => ['super_admin', 'admin', 'manager'].includes(u.role) && u.email)
+    .filter((u) => ['super_admin', 'admin', 'team_lead'].includes(u.role) && u.email)
     .map((u) => u.email);
 
   if (emailRecipients.length > 0) {
