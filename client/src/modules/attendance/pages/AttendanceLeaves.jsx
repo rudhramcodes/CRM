@@ -58,7 +58,7 @@ const BALANCE_KEYS = ['casual', 'sick'];
 export default function AttendanceLeaves() {
   const dispatch = useDispatch();
   const { user } = useAuth();
-  const isAdmin = ['super_admin', 'admin', 'manager'].includes(user?.role);
+  const isAdmin = ['super_admin', 'admin', 'team_lead'].includes(user?.role);
 
   // Active view tab for admins/managers: 'pending' | 'all' | 'my'
   const [activeTab, setActiveTab] = useState(isAdmin ? 'pending' : 'my');

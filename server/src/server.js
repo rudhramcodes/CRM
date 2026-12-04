@@ -9,6 +9,7 @@ import { startOverdueCron } from './jobs/invoiceOverdue.job.js';
 import { startMeetingReminderCron } from './jobs/meetingReminder.job.js';
 import { startTaskDueCron } from './jobs/taskDueSoon.job.js';
 import { startTaskReviewCron } from './jobs/taskReview.job.js';
+import { startTaskEscalationCron } from './jobs/taskEscalation.job.js';
 import { startHeldPushCron } from './jobs/heldPush.job.js';
 import { startCleanupCron } from './jobs/cleanupNotifications.job.js';
 import { startClockReminderCron } from './jobs/clockReminder.job.js';
@@ -108,6 +109,7 @@ const startServer = async () => {
     startMeetingReminderCron();
     startTaskDueCron();
     startTaskReviewCron();
+    startTaskEscalationCron();
     startHeldPushCron();
     startCleanupCron();
     startClockReminderCron();

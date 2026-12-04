@@ -24,36 +24,36 @@ import {
   Wallet,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { canAccessPayroll } from '../../utils/access';
+import { canAccessPayroll, roleAllowed } from '../../utils/access';
 
 const ALL_COMMANDS = [
   // Navigation - Overview
-  { id: 'dash', title: 'Dashboard', category: 'Overview', path: '/dashboard', icon: LayoutDashboard, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { id: 'dash', title: 'Dashboard', category: 'Overview', path: '/dashboard', icon: LayoutDashboard, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   // Navigation - CRM
-  { id: 'leads', title: 'Leads Pipeline', category: 'CRM & Pipeline', path: '/leads', icon: Users, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { id: 'clients', title: 'Clients Directory', category: 'CRM & Pipeline', path: '/clients', icon: UserCheck, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { id: 'meetings', title: 'Meetings & Calls', category: 'CRM & Pipeline', path: '/meetings', icon: Calendar, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { id: 'leads', title: 'Leads Pipeline', category: 'CRM & Pipeline', path: '/leads', icon: Users, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { id: 'clients', title: 'Clients Directory', category: 'CRM & Pipeline', path: '/clients', icon: UserCheck, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { id: 'meetings', title: 'Meetings & Calls', category: 'CRM & Pipeline', path: '/meetings', icon: Calendar, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   // Navigation - Operations
-  { id: 'projects', title: 'Projects & Tasks', category: 'Operations', path: '/projects', icon: FolderKanban, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { id: 'attendance', title: 'Attendance & Clock-In', category: 'Operations', path: '/attendance', icon: ClipboardCheck, roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { id: 'freelancers', title: 'Freelancers Directory', category: 'Operations', path: '/freelancers', icon: BriefcaseBusiness, roles: ['super_admin', 'admin', 'manager'] },
+  { id: 'projects', title: 'Projects & Tasks', category: 'Operations', path: '/projects', icon: FolderKanban, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { id: 'attendance', title: 'Attendance & Clock-In', category: 'Operations', path: '/attendance', icon: ClipboardCheck, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { id: 'freelancers', title: 'Freelancers Directory', category: 'Operations', path: '/freelancers', icon: BriefcaseBusiness, roles: ['super_admin', 'admin', 'team_lead'] },
   // Navigation - Financials
   { id: 'quotations', title: 'Quotations & Proposals', category: 'Financials', path: '/quotations', icon: FileSignature, roles: ['super_admin', 'admin'] },
   { id: 'invoices', title: 'Invoices & Billing', category: 'Financials', path: '/invoices', icon: Receipt, roles: ['super_admin', 'admin'] },
   { id: 'payments', title: 'Payments & Receipts', category: 'Financials', path: '/payments', icon: CreditCard, roles: ['super_admin', 'admin'] },
   { id: 'reports', title: 'Reports & Analytics', category: 'Financials', path: '/reports', icon: BarChart3, roles: ['super_admin', 'admin'] },
-  { id: 'payroll', title: 'Payroll', category: 'Financials', path: '/payroll', icon: Wallet, roles: ['super_admin', 'admin', 'manager', 'employee'], payrollOnly: true },
-  { id: 'my-payslips', title: 'My Payslips', category: 'Financials', path: '/my-payslips', icon: Wallet, roles: ['admin', 'manager', 'employee'] },
+  { id: 'payroll', title: 'Payroll', category: 'Financials', path: '/payroll', icon: Wallet, roles: ['super_admin', 'admin', 'team_lead', 'employee'], payrollOnly: true },
+  { id: 'my-payslips', title: 'My Payslips', category: 'Financials', path: '/my-payslips', icon: Wallet, roles: ['admin', 'team_lead', 'employee'] },
   // Navigation - Administration
-  { id: 'notifications', title: 'Notifications Center', category: 'Administration', path: '/notifications', icon: Bell, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { id: 'notifications', title: 'Notifications Center', category: 'Administration', path: '/notifications', icon: Bell, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   { id: 'users', title: 'Team & User Management', category: 'Administration', path: '/users', icon: Users, roles: ['super_admin', 'admin'] },
-  { id: 'settings', title: 'Workspace Settings', category: 'Administration', path: '/settings', icon: Settings, roles: ['super_admin', 'admin', 'manager', 'employee'] },
+  { id: 'settings', title: 'Workspace Settings', category: 'Administration', path: '/settings', icon: Settings, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   // Quick Actions
-  { id: 'action-lead', title: 'Create New Lead', category: 'Quick Actions', path: '/leads/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'manager'], badge: 'Action' },
-  { id: 'action-client', title: 'Add New Client', category: 'Quick Actions', path: '/clients/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'manager'], badge: 'Action' },
+  { id: 'action-lead', title: 'Create New Lead', category: 'Quick Actions', path: '/leads/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'team_lead'], badge: 'Action' },
+  { id: 'action-client', title: 'Add New Client', category: 'Quick Actions', path: '/clients/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'team_lead'], badge: 'Action' },
   { id: 'action-invoice', title: 'Generate New Invoice', category: 'Quick Actions', path: '/invoices/new', icon: PlusCircle, roles: ['super_admin', 'admin'], badge: 'Action' },
   { id: 'action-quotation', title: 'Create New Quotation', category: 'Quick Actions', path: '/quotations/new', icon: PlusCircle, roles: ['super_admin', 'admin'], badge: 'Action' },
-  { id: 'action-freelancer', title: 'Add New Freelancer', category: 'Quick Actions', path: '/freelancers/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'manager'], badge: 'Action' },
+  { id: 'action-freelancer', title: 'Add New Freelancer', category: 'Quick Actions', path: '/freelancers/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'team_lead'], badge: 'Action' },
 ];
 
 export default function CommandPalette({ isOpen, onClose }) {
@@ -67,9 +67,9 @@ export default function CommandPalette({ isOpen, onClose }) {
   const allowedCommands = useMemo(() => {
     if (!user) return [];
     return ALL_COMMANDS.filter(
-      (cmd) => cmd.roles.includes(user.role) && (!cmd.payrollOnly || canAccessPayroll(user))
+      (cmd) => roleAllowed(cmd.roles, user.role) && (!cmd.payrollOnly || canAccessPayroll(user))
         // Same rule as the server: employees open Leads only with a read-only grant.
-        && (cmd.path !== '/leads' || user.role !== 'employee' || user.readOnlyModules?.includes('leads')),
+        && (cmd.path !== '/leads' || !['employee', 'hr'].includes(user.role) || user.readOnlyModules?.includes('leads')),
     );
   }, [user]);
 

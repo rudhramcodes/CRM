@@ -75,7 +75,7 @@ export default function ClientList() {
     });
   }, []);
 
-  const canCreate = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'manager'].includes(user.role);
+  const canCreate = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'team_lead'].includes(user.role);
   const canEdit = canCreate;
   const canDelete = canWriteModule(user, 'clients') && ['super_admin', 'admin'].includes(user.role);
   const isSuperAdmin = user?.role === 'super_admin';

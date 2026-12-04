@@ -203,10 +203,10 @@ export default function MeetingDetail() {
     }
   };
 
-  const canManage = user && ['super_admin', 'admin', 'manager'].includes(user.role);
+  const canManage = user && ['super_admin', 'admin', 'team_lead'].includes(user.role);
   const canDelete = user && ['super_admin', 'admin'].includes(user.role);
   const canWriteNotes =
-    user && ['super_admin', 'admin', 'manager', 'employee'].includes(user.role);
+    user && ['super_admin', 'admin', 'team_lead', 'employee'].includes(user.role);
 
   if (isLoading) {
     return <DetailSkeleton />;

@@ -65,7 +65,7 @@ const router = Router();
 router.post(
   '/upload',
   verifyToken,
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   upload.single('file'),
   storeProfilePhoto,
 );

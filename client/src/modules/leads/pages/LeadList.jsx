@@ -93,7 +93,7 @@ export default function LeadList() {
     });
   }, []);
 
-  const canCreate = canWriteModule(user, 'leads') && ['super_admin', 'admin', 'manager', 'employee'].includes(user.role);
+  const canCreate = canWriteModule(user, 'leads') && ['super_admin', 'admin', 'team_lead', 'employee'].includes(user.role);
   const canEdit = canCreate;
   const canImport = canWriteModule(user, 'leads') && ['super_admin', 'admin'].includes(user.role);
 

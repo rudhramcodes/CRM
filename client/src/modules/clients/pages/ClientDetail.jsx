@@ -82,9 +82,9 @@ export default function ClientDetail() {
     }
   }, [id, deleteClient, navigate]);
 
-  const canManage = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'manager'].includes(user.role);
+  const canManage = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'team_lead'].includes(user.role);
   const canDelete = canWriteModule(user, 'clients') && ['super_admin', 'admin'].includes(user.role);
-  const canScheduleMeeting = user && ['super_admin', 'admin', 'manager'].includes(user.role);
+  const canScheduleMeeting = user && ['super_admin', 'admin', 'team_lead'].includes(user.role);
 
   if (isLoading) {
     return <DetailSkeleton />;

@@ -1,6 +1,8 @@
 import ApiResponse from '../../utils/ApiResponse.js';
 import * as taskService from './task.service.js';
 import * as taskRepo from './task.repository.js';
+import { taskDashboard } from './task.dashboard.js';
+import { taskReport, taskScorecard } from './task.report.js';
 
 export const list = async (req, res, next) => {
   try {
@@ -167,5 +169,23 @@ export const bulkUpdate = async (req, res, next) => {
 export const workload = async (req, res, next) => {
   try {
     ApiResponse.success(res, 200, { workload: await taskRepo.workload() });
+  } catch (err) { next(err); }
+};
+
+export const report = async (req, res, next) => {
+  try {
+    ApiResponse.success(res, 200, await taskReport(req.user, req.query));
+  } catch (err) { next(err); }
+};
+
+export const scorecard = async (req, res, next) => {
+  try {
+    ApiResponse.success(res, 200, await taskScorecard(req.user, req.params.userId));
+  } catch (err) { next(err); }
+};
+
+export const dashboard = async (req, res, next) => {
+  try {
+    ApiResponse.success(res, 200, await taskDashboard(req.user, req.query));
   } catch (err) { next(err); }
 };

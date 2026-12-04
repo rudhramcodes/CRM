@@ -23,7 +23,7 @@ router.use(verifyToken);
 router.use(requireEmployeeGrant('leads'));
 router.use(restrictReadOnlyModule('leads'));
 
-router.get('/stats', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE), validateQuery(leadStatsQuerySchema), leadController.stats);
+router.get('/stats', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE), validateQuery(leadStatsQuerySchema), leadController.stats);
 
 // Bulk routes MUST be registered before any '/:id' route so 'bulk' isn't captured as an id.
 router.delete(
@@ -35,7 +35,7 @@ router.delete(
 
 router.patch(
   '/bulk',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(bulkUpdateSchema),
   leadController.bulkUpdate,
 );
@@ -68,27 +68,27 @@ router.post(
 
 router.get(
   '/',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validateQuery(leadsQuerySchema),
   leadController.list,
 );
 
 router.get(
   '/:id',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   leadController.getById,
 );
 
 router.post(
   '/',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(createLeadSchema),
   leadController.create,
 );
 
 router.post(
   '/:id/notes',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(addNoteSchema),
   leadController.addNote,
 );
@@ -101,7 +101,7 @@ router.post(
 
 router.patch(
   '/:id',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(updateLeadSchema),
   leadController.update,
 );

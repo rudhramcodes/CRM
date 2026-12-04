@@ -10,7 +10,7 @@ export const assertProjectEditor = (project, user) => {
   const id = String(user?._id);
   const assigned = String(project.ownerId?._id || project.ownerId) === id
     || (project.teamMembers || []).some((member) => String(member.user?._id || member.user) === id);
-  if (user?.role !== 'manager' || !assigned) throw ApiError.forbidden('Only an Admin or an assigned project Manager can change this project');
+  if (user?.role !== 'team_lead' || !assigned) throw ApiError.forbidden('Only an Admin or an assigned project Team Lead can change this project');
 };
 
 export const hasPassedQC = (project) => project.qcChecklist?.status === 'passed'

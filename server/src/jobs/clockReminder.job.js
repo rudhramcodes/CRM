@@ -9,7 +9,7 @@ export const CLOCK_IN_TIME = '09:50';
 export const LATE_TIME = '10:05';
 export const CLOCK_OUT_TIME = '18:10';
 // Everyone on staff; clients never clock in.
-export const STAFF_ROLES = ['employee', 'manager', 'admin', 'super_admin'];
+export const STAFF_ROLES = ['employee', 'hr', 'team_lead', 'admin', 'super_admin'];
 
 const MESSAGES = {
   in: { type: 'clock_in_reminder', title: 'Time to clock in', message: "It's 9:50. Clock in for today's shift." },

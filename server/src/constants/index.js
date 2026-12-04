@@ -1,7 +1,8 @@
 export const ROLES = {
   SUPER_ADMIN: 'super_admin',
   ADMIN: 'admin',
-  MANAGER: 'manager',
+  TEAM_LEAD: 'team_lead', // shown as "Team Lead"
+  HR: 'hr',
   EMPLOYEE: 'employee',
   CLIENT: 'client',
 };
@@ -220,7 +221,7 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.REPORTS_CREATE,
     PERMISSIONS.SETTINGS_READ,
   ],
-  [ROLES.MANAGER]: [
+  [ROLES.TEAM_LEAD]: [
     PERMISSIONS.USERS_READ,
     PERMISSIONS.LEADS_READ,
     PERMISSIONS.LEADS_CREATE,
@@ -236,6 +237,19 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.TASKS_UPDATE,
     PERMISSIONS.MEETINGS_READ,
     PERMISSIONS.MEETINGS_CREATE,
+    PERMISSIONS.REPORTS_READ,
+  ],
+  // HR: staff access everywhere (authorize lets hr in wherever employee is), plus attendance and leave
+  // management, teams, and every task (assign to anyone, see all).
+  [ROLES.HR]: [
+    PERMISSIONS.USERS_READ,
+    PERMISSIONS.LEADS_READ,
+    PERMISSIONS.CLIENTS_READ,
+    PERMISSIONS.PROJECTS_READ,
+    PERMISSIONS.TASKS_READ,
+    PERMISSIONS.TASKS_CREATE,
+    PERMISSIONS.TASKS_UPDATE,
+    PERMISSIONS.MEETINGS_READ,
     PERMISSIONS.REPORTS_READ,
   ],
   [ROLES.EMPLOYEE]: [

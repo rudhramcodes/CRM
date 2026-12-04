@@ -7,6 +7,8 @@ import ApiError from '../../utils/ApiError.js';
 import { deadlineChange } from '../../utils/deadlineChange.js';
 import { addWorkingMinutes } from '../../utils/workingHours.js';
 import { deleteFile, uploadFile } from '../../services/fileUploadService.js';
+import Team from '../teams/team.model.js';
+import Project from '../projects/project.model.js';
 import { assertCanManage, assertCanWork, canManageTask, editBlockReason, isReviewer, sameValue } from './taskRules.js';
 
 const assertClientTaskAccess = async (taskId, clientProfile) => {
@@ -46,6 +48,36 @@ export const createTasks = async ({ copyForEach, ...data }, user) => {
   return tasks;
 };
 
+// Who sees which tasks. Admins and HR: all. Everyone else: tasks they own, help on, made, review or follow,
+// tasks of projects they're on, and for a team lead everything owned, helped on or made by the team's members.
+export const visibleFilter = async (user) => {
+  if (['super_admin', 'admin', 'hr'].includes(user?.role)) return null;
+  const me = user._id;
+  const [teams, projects] = await Promise.all([
+    Team.find({ lead: me }).select('members').lean(),
+    Project.find({ $or: [{ ownerId: me }, { 'teamMembers.user': me }] }).select('_id').lean(),
+  ]);
+  const people = [me, ...teams.flatMap((t) => t.members || [])];
+  return {
+    $or: [
+      { assignedTo: { $in: people } }, { helpers: { $in: people } }, { createdBy: { $in: people } },
+      { reviewer: me }, { watchers: me }, { project: { $in: projects.map((p) => p._id) } },
+    ],
+  };
+};
+
+// A task you can't see answers "not found", same as one that doesn't exist.
+export const assertVisible = async (id, user) => {
+  const scope = await visibleFilter(user);
+  if (scope && !(await Task.exists({ _id: id, ...scope }))) throw ApiError.notFound('Task not found');
+};
+
+// Employees give work only to themselves; team leads, HR and admins give it to anyone.
+const assertCanGiveWork = (user, ids) => {
+  if (user?.role !== 'employee') return;
+  if (ids.some((id) => id && String(id) !== String(user._id))) throw ApiError.forbidden('Only team leads, HR and admins can give work to someone else');
+};
+
 // Work can only go to active staff (not clients, not deactivated accounts).
 const assertAssignable = async (ids) => {
   const want = [...new Set(ids.filter(Boolean).map(String))];
@@ -56,6 +88,7 @@ const assertAssignable = async (ids) => {
 
 export const createTask = async (data, user) => {
   const taskData = { ...data, helpers: cleanHelpers(data.helpers, data.assignedTo), createdBy: user._id };
+  assertCanGiveWork(user, [taskData.assignedTo, ...taskData.helpers]);
   await assertAssignable([taskData.assignedTo, ...taskData.helpers]);
   if (data.dependsOn?.length && (await Task.countDocuments({ _id: { $in: data.dependsOn } })) !== new Set(data.dependsOn.map(String)).size) {
     throw ApiError.badRequest('One of the tasks it depends on no longer exists');
@@ -120,7 +153,17 @@ const forClient = (task) => {
 const isClient = (user) => user?.role === 'client';
 
 export const getTasks = async (query, user, clientProfile) => {
-  if (!isClient(user)) return taskRepo.findAll(query, {});
+  if (!isClient(user)) {
+    const and = [await visibleFilter(user)];
+    if (query.team) {
+      const teams = await Team.find({ _id: { $in: query.team.split(',') } }).select('lead members').lean();
+      const people = [...new Set(teams.flatMap((t) => [t.lead, ...(t.members || [])]).filter(Boolean).map(String))];
+      and.push({ $or: [{ assignedTo: { $in: people } }, { helpers: { $in: people } }, { createdBy: { $in: people } }] });
+    }
+    if (query.involves) and.push({ $or: [{ assignedTo: query.involves }, { helpers: query.involves }, { createdBy: query.involves }] });
+    const scope = and.filter(Boolean);
+    return taskRepo.findAll(query, { scope: scope.length > 1 ? { $and: scope } : scope[0] });
+  }
   if (!clientProfile) return { tasks: [], pagination: { page: 1, limit: 0, total: 0, pages: 0 } };
   const res = await taskRepo.findAll(query, { client: clientProfile._id });
   return { ...res, tasks: res.tasks.map(forClient) };
@@ -154,6 +197,10 @@ export const updateTask = async (id, data, user) => {
   if (blocked) throw ApiError.forbidden(blocked);
 
   const oldHelpers = (task.helpers || []).map(idOf);
+  assertCanGiveWork(user, [
+    ...(data.assignedTo !== undefined && !sameValue(task.assignedTo, data.assignedTo) ? [data.assignedTo] : []),
+    ...(data.helpers || []).filter((h) => !oldHelpers.includes(String(h))),
+  ]);
   if (data.assignedTo !== undefined && !sameValue(task.assignedTo, data.assignedTo)) await assertAssignable([data.assignedTo]);
   if (data.helpers !== undefined) await assertAssignable(data.helpers.filter((h) => !oldHelpers.includes(String(h))));
   if (data.helpers !== undefined || data.assignedTo !== undefined) {
@@ -176,7 +223,7 @@ export const updateTask = async (id, data, user) => {
   const handedOver = data.reviewer !== undefined && data.reviewer !== idOf(task.reviewer || task.createdBy);
   if (data.reviewer !== undefined && !handedOver) delete data.reviewer;
   if (handedOver && !canManageTask(task, user)) {
-    throw ApiError.forbidden('Only the task creator, the reviewer or a manager can choose who reviews it');
+    throw ApiError.forbidden('Only the task creator, the reviewer or a team lead can choose who reviews it');
   }
 
   if (data.status === 'done' && task.status !== 'done' && !canReview) {
@@ -635,7 +682,8 @@ export const reorderTasks = async (status, orderedIds, user) => {
 
 // Bulk update: checked first so nothing half-applies on a rule, then each task through updateTask.
 export const bulkUpdate = async (ids, data, user) => {
-  const all = (await Promise.all(ids.map((id) => taskRepo.findById(id)))).filter(Boolean);
+  for (const id of ids) await assertVisible(id, user);
+  const all =(await Promise.all(ids.map((id) => taskRepo.findById(id)))).filter(Boolean);
   for (const t of all) {
     const blocked = editBlockReason(t, data, user)
       || (data.status === 'done' && t.status !== 'done' && !isReviewer(t, user) && `Only ${(t.reviewer || t.createdBy)?.name || 'the reviewer'} can mark it Done`);

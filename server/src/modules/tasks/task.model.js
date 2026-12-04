@@ -84,6 +84,8 @@ const taskSchema = new mongoose.Schema(
     reviewNote: { type: String, trim: true, default: '' },
     reviewNudges: { type: Number, default: 0 }, // 1 = reminder sent, 2 = late alert sent
     dueSoonSentFor: Date, // the due date the "due soon" alert was last sent for
+    overdueLevel: { type: Number, default: 0 }, // 1 = leads + assigner told (+1 day late), 2 = admins told (+3 days)
+    overdueFor: Date, // the due date overdueLevel belongs to; a new due date starts over
     estimatedHours: { type: Number, default: 0 },
     actualHours: { type: Number, default: 0 },
     totalLoggedHours: { type: Number, default: 0 },

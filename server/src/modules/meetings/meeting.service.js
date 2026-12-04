@@ -6,7 +6,7 @@ import { sendMeetingEmail } from '../../services/emailService.js';
 import { generateMeetLink } from '../../services/zohoMeetService.js';
 import { ROLES } from '../../constants/index.js';
 
-const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE];
+const STAFF_ROLES = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.HR, ROLES.EMPLOYEE];
 const MAX_SERIES_OCCURRENCES = 60;
 
 function computeDuration(startTime, endTime) {
@@ -458,7 +458,7 @@ export const convertActionItemToTask = async (id, itemId, data, user) => {
   return { task, meeting: updated };
 };
 
-const SCHEDULERS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER];
+const SCHEDULERS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD];
 const to12h = (t) => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 
 // Employee asks an admin/manager for a meeting. Nothing is stored: the assignee gets a notification whose link

@@ -1,9 +1,11 @@
 import { useSelector } from 'react-redux';
+import { roleAllowed } from '../utils/access';
 
 const PERMISSION_MAP = {
   super_admin: ['*'],
   admin: ['leads:*', 'clients:*', 'projects:*', 'tasks:*', 'invoices:*', 'payments:*', 'reports:*', 'users:*'],
-  manager: ['leads:*', 'clients:*', 'projects:*', 'tasks:*'],
+  team_lead: ['leads:*', 'clients:*', 'projects:*', 'tasks:*'],
+  hr: ['tasks:*', 'projects:view'],
   employee: ['tasks:*', 'projects:view'],
   client: ['projects:view', 'invoices:view', 'payments:create'],
 };
@@ -19,12 +21,12 @@ export function usePermissions() {
 
   const hasRole = (...roles) => {
     if (!user) return false;
-    return roles.includes(user.role);
+    return roleAllowed(roles, user.role);
   };
 
   const isSuperAdmin = () => user?.role === 'super_admin';
   const isAdmin = () => user?.role === 'admin';
-  const isManager = () => user?.role === 'manager';
+  const isManager = () => user?.role === 'team_lead';
 
   return { can, hasRole, isSuperAdmin, isAdmin, isManager };
 }

@@ -30,64 +30,64 @@ router.use(verifyToken);
 
 router.post(
   '/clock-in',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validate(clockInSchema),
   attendanceController.clockIn
 );
 
 router.post(
   '/clock-out',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validate(clockOutSchema),
   attendanceController.clockOut
 );
 
 router.post(
   '/break/start',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.startBreak
 );
 
 router.post(
   '/break/end',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.endBreak
 );
 
 router.get(
   '/today',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.getTodayStatus
 );
 
 router.get(
   '/summary/:employeeId?',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.getSummary
 );
 
 router.get(
   '/',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validateQuery(attendanceQuerySchema),
   attendanceController.list
 );
 
 router.get(
   '/calendar/:employeeId',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.calendar
 );
 
 router.get(
   '/stats',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.stats
 );
 
 router.get(
   '/overview-stats',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.getDailyOverviewStats
 );
 
@@ -111,20 +111,20 @@ router.post(
 
 router.get(
   '/regularization/requests',
-  authorize('super_admin', 'admin', 'manager'),
+  authorize('super_admin', 'admin', 'team_lead', 'hr'),
   attendanceController.listRegularizationRequests
 );
 
 router.post(
   '/regularize',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validate(regularizeSchema),
   attendanceController.requestRegularization
 );
 
 router.patch(
   '/:id/regularize',
-  authorize('super_admin', 'admin', 'manager'),
+  authorize('super_admin', 'admin', 'team_lead', 'hr'),
   validate(regularizeActionSchema),
   attendanceController.approveRegularization
 );
@@ -133,21 +133,21 @@ router.patch(
 
 router.get(
   '/report/daily',
-  authorize('super_admin', 'admin', 'manager'),
+  authorize('super_admin', 'admin', 'team_lead', 'hr'),
   validateQuery(reportQuerySchema),
   attendanceController.dailyReport
 );
 
 router.get(
   '/report/weekly',
-  authorize('super_admin', 'admin', 'manager'),
+  authorize('super_admin', 'admin', 'team_lead', 'hr'),
   validateQuery(reportQuerySchema),
   attendanceController.weeklyReport
 );
 
 router.get(
   '/report/monthly',
-  authorize('super_admin', 'admin', 'manager'),
+  authorize('super_admin', 'admin', 'team_lead', 'hr'),
   validateQuery(reportQuerySchema),
   attendanceController.monthlyReport
 );
@@ -162,7 +162,7 @@ router.post(
 
 router.get(
   '/shifts',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validateQuery(paginationQuerySchema),
   attendanceController.listShifts
 );
@@ -191,40 +191,40 @@ router.delete(
 
 router.get(
   '/leaves',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validateQuery(leaveQuerySchema),
   attendanceController.listLeaves
 );
 
 router.post(
   '/leaves',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validate(createLeaveSchema),
   attendanceController.applyLeave
 );
 
 router.get(
   '/leaves/balance/:employeeId',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.getLeaveBalance
 );
 
 router.get(
   '/leaves/:id',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.getLeaveById
 );
 
 router.patch(
   '/leaves/:id/approve',
-  authorize('super_admin', 'admin', 'manager'),
+  authorize('super_admin', 'admin', 'team_lead', 'hr'),
   validate(leaveActionSchema),
   attendanceController.approveLeave
 );
 
 router.patch(
   '/leaves/:id/reject',
-  authorize('super_admin', 'admin', 'manager'),
+  authorize('super_admin', 'admin', 'team_lead', 'hr'),
   validate(leaveActionSchema),
   attendanceController.rejectLeave
 );
@@ -232,7 +232,7 @@ router.patch(
 // Owners cancel their own; reviewers can cancel anyone's (rules in cancelLeave)
 router.patch(
   '/leaves/:id/cancel',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   attendanceController.cancelLeave
 );
 
@@ -240,7 +240,7 @@ router.patch(
 
 router.get(
   '/holidays',
-  authorize('super_admin', 'admin', 'manager', 'employee'),
+  authorize('super_admin', 'admin', 'team_lead', 'employee'),
   validateQuery(holidayQuerySchema),
   attendanceController.listHolidays
 );

@@ -10,15 +10,16 @@ import Team from './team.model.js';
 const router = Router();
 router.use(verifyToken);
 
-const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE];
-const EDITORS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER];
+const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE];
+const EDITORS = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.HR];
 const id = z.string().regex(/^[a-f\d]{24}$/i, 'Pick a person');
 const teamSchema = z.object({
   name: z.string().trim().min(2, 'Give the team a name').max(60),
+  kind: z.enum(['department', 'brand']).optional(),
   lead: id.nullable().optional(),
   members: z.array(id).min(1, 'Add at least one person').max(50),
 });
-const POPULATE = [{ path: 'lead', select: 'name avatar' }, { path: 'members', select: 'name avatar' }];
+const POPULATE = [{ path: 'lead', select: 'name avatar role' }, { path: 'members', select: 'name avatar role' }];
 // The lead is always a member.
 const body = (b) => ({ ...b, members: [...new Set([...(b.lead ? [b.lead] : []), ...b.members])] });
 const duplicate = (err) => (err?.code === 11000 ? ApiError.conflict('A team with this name already exists') : err);

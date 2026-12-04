@@ -7,8 +7,8 @@ const router = Router();
 
 router.use(verifyToken);
 
-router.get('/', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER), getDashboardOverview);
+router.get('/', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD), getDashboardOverview);
 router.get('/employee', authorize(ROLES.EMPLOYEE), getEmployeeDashboard);
-router.get('/venture/:brand', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER), getVentureData);
+router.get('/venture/:brand', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD), getVentureData);
 
 export default router;

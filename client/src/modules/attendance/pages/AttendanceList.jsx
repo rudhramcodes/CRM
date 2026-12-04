@@ -70,7 +70,7 @@ export default function AttendanceList() {
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [recordToEdit, setRecordToEdit] = useState(null);
 
-  const isAdmin = ['super_admin', 'admin', 'manager'].includes(user?.role);
+  const isAdmin = ['super_admin', 'admin', 'team_lead'].includes(user?.role);
 
   useEffect(() => {
     dispatch(setPageTitle('Attendance Records'));

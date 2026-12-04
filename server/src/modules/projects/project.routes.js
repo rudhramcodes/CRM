@@ -28,7 +28,7 @@ const router = Router();
 
 router.use(verifyToken);
 
-const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE];
+const STAFF = [ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE];
 const projectReadAuth = [authorize(...STAFF, ROLES.CLIENT), attachClientProfile];
 
 router.get(
@@ -52,23 +52,23 @@ router.get(
 
 router.post(
   '/',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   validate(createProjectSchema),
   projectController.create,
 );
 
 router.patch(
   '/:id',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   validate(updateProjectSchema),
   projectController.update,
 );
 
-router.patch('/:id/stage', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+router.patch('/:id/stage', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   validate(changeStageSchema), projectController.changeStage);
 router.patch('/:id/quality-check', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN),
   validate(qualityCheckSchema), projectController.qualityCheck);
-router.patch('/:id/closing-note', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER),
+router.patch('/:id/closing-note', authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   validate(closingNoteSchema), projectController.closingNote);
 
 router.delete(
@@ -109,7 +109,7 @@ router.get(
 // Milestones - embedded in the project; editable by employees too (create/edit), delete only by admin
 router.patch(
   '/:id/milestones',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(updateMilestonesSchema),
   projectController.updateMilestones,
 );
@@ -117,14 +117,14 @@ router.patch(
 // Tasks - employees can create/edit, only admin deletes
 router.post(
   '/:id/tasks',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(addTaskSchema),
   projectController.addTask,
 );
 
 router.patch(
   '/:id/tasks/:taskId',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.MANAGER, ROLES.EMPLOYEE),
+  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD, ROLES.EMPLOYEE),
   validate(updateTaskSchema),
   projectController.updateTask,
 );

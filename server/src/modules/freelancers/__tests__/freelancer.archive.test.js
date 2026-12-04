@@ -12,7 +12,7 @@ vi.mock('../freelancer.repository.js', () => repo);
 const { remove, update } = await import('../freelancer.service.js');
 
 const admin = { _id: 'u1', role: 'admin' };
-const manager = { _id: 'u2', role: 'manager' };
+const manager = { _id: 'u2', role: 'team_lead' };
 const withStatus = (status) => repo.findById.mockResolvedValue({ _id: 'f1', status, email: 'a@b.co' });
 
 describe('freelancer archive rules', () => {

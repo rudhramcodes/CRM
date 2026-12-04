@@ -6,10 +6,10 @@ describe('leave review', () => {
   const leave = { employee: { _id: 'u1' } };
 
   it('blocks reviewing your own leave, except a super admin', () => {
-    expect(() => assertNotOwnLeave(leave, { _id: 'u1', role: 'manager' })).toThrow(/own leave/);
+    expect(() => assertNotOwnLeave(leave, { _id: 'u1', role: 'team_lead' })).toThrow(/own leave/);
     expect(() => assertNotOwnLeave(leave, { _id: 'u1', role: 'admin' })).toThrow(/own leave/);
     expect(() => assertNotOwnLeave(leave, { _id: 'u1', role: 'super_admin' })).not.toThrow();
-    expect(() => assertNotOwnLeave(leave, { _id: 'u2', role: 'manager' })).not.toThrow();
+    expect(() => assertNotOwnLeave(leave, { _id: 'u2', role: 'team_lead' })).not.toThrow();
   });
 
   it('caps paternity leave at 5 working days per request', async () => {

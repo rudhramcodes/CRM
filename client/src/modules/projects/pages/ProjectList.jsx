@@ -60,8 +60,8 @@ export default function ProjectList() {
     setQueryParams((prev) => ({ ...prev, ...filters, page: 1 }));
   }, []);
 
-  const canCreate = user && ['super_admin', 'admin', 'manager'].includes(user.role);
-  const canEdit = user && ['super_admin', 'admin', 'manager'].includes(user.role);
+  const canCreate = user && ['super_admin', 'admin', 'team_lead'].includes(user.role);
+  const canEdit = user && ['super_admin', 'admin', 'team_lead'].includes(user.role);
   const canDelete = user && ['super_admin', 'admin'].includes(user.role);
 
   const handleRowClick = useCallback((project) => navigate(`/projects/${project._id}`), [navigate]);

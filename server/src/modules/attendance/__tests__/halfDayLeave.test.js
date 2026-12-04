@@ -66,7 +66,7 @@ describe('late on clock-in', () => {
 
 describe('cancel leave rules', () => {
   const emp = { _id: 'e1', role: 'employee' };
-  const mgr = { _id: 'm1', role: 'manager' };
+  const mgr = { _id: 'm1', role: 'team_lead' };
   const admin = { _id: 'a1', role: 'admin' };
   const other = { _id: 'e2', role: 'employee' };
   const leave = (status, startDate) => ({ employee: { _id: 'e1' }, status, startDate: new Date(`${startDate}T00:00:00Z`) });

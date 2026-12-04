@@ -809,7 +809,7 @@ export const requestRegularization = async (employeeId, data) => {
     const applicant = await User.findById(employeeId).select('name email');
     const adminsAndManagers = await User.find({
       _id: { $ne: employeeId },
-      role: { $in: ['super_admin', 'admin', 'manager'] },
+      role: { $in: ['super_admin', 'admin', 'team_lead', 'hr'] },
       isActive: { $ne: false },
     }).select('_id email name');
     const attendanceDate = record.date
@@ -1024,7 +1024,7 @@ export const applyLeave = async (employeeId, data) => {
     const applicant = await User.findById(employeeId).select('name email role');
     const adminsAndManagers = await User.find({
       _id: { $ne: employeeId },
-      role: { $in: ['super_admin', 'admin', 'manager'] },
+      role: { $in: ['super_admin', 'admin', 'team_lead', 'hr'] },
       isActive: { $ne: false },
     }).select('_id email name');
 
@@ -1081,7 +1081,7 @@ export const applyLeave = async (employeeId, data) => {
 export const getLeaves = async (query, options, currentUser) => {
   const filter = {};
 
-  const isManagerOrAdmin = ['super_admin', 'admin', 'manager'].includes(currentUser?.role);
+  const isManagerOrAdmin = ['super_admin', 'admin', 'team_lead', 'hr'].includes(currentUser?.role);
 
   // If user is ordinary employee, restrict to their own records only
   if (!isManagerOrAdmin) {
@@ -1365,7 +1365,7 @@ export const rejectLeave = async (id, reviewer, comment) => {
   return updated;
 };
 
-const LEAVE_REVIEWER_ROLES = ['super_admin', 'admin', 'manager'];
+const LEAVE_REVIEWER_ROLES = ['super_admin', 'admin', 'team_lead', 'hr'];
 
 // Who may cancel: the employee (own pending any time, own approved only before it starts) or a reviewer
 // (pending or approved from today on). Nobody cancels leave that started before today: its days are already settled.

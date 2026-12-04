@@ -3,14 +3,15 @@ import { Outlet } from 'react-router-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { CalendarDays, ClipboardList, Clock, Plane, Gift, BarChart3 } from 'lucide-react';
+import { roleAllowed } from '../../../utils/access';
 
 const TABS = [
-  { key: 'calendar', label: 'Calendar', icon: CalendarDays, path: '/attendance', roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { key: 'records', label: 'Records', icon: ClipboardList, path: '/attendance/list', roles: ['super_admin', 'admin', 'manager'] },
+  { key: 'calendar', label: 'Calendar', icon: CalendarDays, path: '/attendance', roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { key: 'records', label: 'Records', icon: ClipboardList, path: '/attendance/list', roles: ['super_admin', 'admin', 'team_lead', 'hr'] },
   { key: 'shifts', label: 'Shifts', icon: Clock, path: '/attendance/shifts', roles: ['super_admin', 'admin'] },
-  { key: 'leaves', label: 'Leaves', icon: Plane, path: '/attendance/leaves', roles: ['super_admin', 'admin', 'manager', 'employee'] },
-  { key: 'holidays', label: 'Holidays', icon: Gift, path: '/attendance/holidays', roles: ['super_admin', 'admin', 'manager'] },
-  { key: 'reports', label: 'Reports', icon: BarChart3, path: '/attendance/reports', roles: ['super_admin', 'admin', 'manager'] },
+  { key: 'leaves', label: 'Leaves', icon: Plane, path: '/attendance/leaves', roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
+  { key: 'holidays', label: 'Holidays', icon: Gift, path: '/attendance/holidays', roles: ['super_admin', 'admin', 'team_lead'] },
+  { key: 'reports', label: 'Reports', icon: BarChart3, path: '/attendance/reports', roles: ['super_admin', 'admin', 'team_lead', 'hr'] },
 ];
 
 export default function AttendanceLayout() {
@@ -20,7 +21,7 @@ export default function AttendanceLayout() {
 
 
 
-  const visibleTabs = TABS.filter((t) => !t.roles || t.roles.includes(user?.role));
+  const visibleTabs = TABS.filter((t) => !t.roles || roleAllowed(t.roles, user?.role));
   const activeTab = TABS.find((t) => t.path === location.pathname)?.key || visibleTabs[0]?.key || 'records';
 
   return (

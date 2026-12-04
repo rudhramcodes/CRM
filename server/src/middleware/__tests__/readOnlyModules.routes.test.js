@@ -65,7 +65,7 @@ const writes = [
 ];
 
 describe('per-account read-only restrictions at the HTTP router boundary', () => {
-  describe.each(['employee', 'manager', 'admin', 'super_admin'])('restricted %s', (role) => {
+  describe.each(['employee', 'team_lead', 'admin', 'super_admin'])('restricted %s', (role) => {
     it.each(writes)('denies %s %s %s before mutations or validation', async (module, method, path, body) => {
       actor.role = role;
       actor.readOnlyModules = ['leads', 'clients'];
@@ -93,7 +93,7 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     });
 
     it.each(['/stats', '/record'])('allows restricted manager reads at %s', async (path) => {
-      actor.role = 'manager';
+      actor.role = 'team_lead';
       actor.readOnlyModules = [module];
 
       expect((await request('GET', `/${module}${path}`)).status).toBe(204);
@@ -114,7 +114,7 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     });
 
     it('preserves manager delete denial without a restriction', async () => {
-      actor.role = 'manager';
+      actor.role = 'team_lead';
 
       expect((await request('DELETE', `/${module}/record`)).status).toBe(403);
     });
@@ -144,14 +144,14 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     });
   });
 
-  it.each([['admin', 204], ['super_admin', 204], ['manager', 403]])('lets only admins restore a deleted lead: %s', async (role, status) => {
+  it.each([['admin', 204], ['super_admin', 204], ['team_lead', 403]])('lets only admins restore a deleted lead: %s', async (role, status) => {
     actor.role = role;
 
     expect((await request('POST', '/leads/record/restore')).status).toBe(status);
   });
 
   it('preserves unrestricted manager lead creation', async () => {
-    actor.role = 'manager';
+    actor.role = 'team_lead';
 
     expect((await request('POST', '/leads/', { body: writes[0][3] })).status).toBe(204);
   });
