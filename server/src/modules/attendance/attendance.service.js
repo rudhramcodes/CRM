@@ -191,7 +191,7 @@ export const recalcRecordTotals = (record, shiftDuration = 8) => {
 
 // ===================== ATTENDANCE =====================
 
-export const clockIn = async (employeeId, data, ip) => {
+export const clockIn = async (employeeId, data, ip, retried = false) => {
   const mongoSession = await mongoose.startSession();
   mongoSession.startTransaction();
   try {
@@ -340,6 +340,8 @@ export const clockIn = async (employeeId, data, ip) => {
     // The other request clocked in first: return its record, as for any repeat clock-in
     const latest = await attendanceRepo.findAttendanceByEmployeeAndDate(employeeId, new Date());
     if (latest && hasOpenSession(latest)) return latest;
+    // The other request had only created the day's record so far: go again on top of it (the open-session guard still holds)
+    if (!retried) return clockIn(employeeId, data, ip, true);
     throw ApiError.conflict('Clock-in clashed with another request. Please try again.');
   } finally {
     mongoSession.endSession();
