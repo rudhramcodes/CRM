@@ -48,9 +48,6 @@ export const findSlipsForEmployee = async (employeeId) =>
 export const updateSlipsStatus = async (runId, status) =>
   SalarySlip.updateMany({ payrollRun: runId }, { status });
 
-export const existsSlipForEmployee = async (employeeId) =>
-  Boolean(await SalarySlip.exists({ employee: employeeId }));
-
 export const findAttendanceForRange = async (start, end) =>
   Attendance.find({ date: { $gte: start, $lte: end } })
     .select('employee date status leave')

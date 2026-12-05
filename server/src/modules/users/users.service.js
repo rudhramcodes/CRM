@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import ApiError from '../../utils/ApiError.js';
 import { escapeRegex } from '../../utils/pagination.js';
 import * as authRepository from '../auth/auth.repository.js';
@@ -6,7 +7,37 @@ import { ROLE_PERMISSIONS } from '../../constants/index.js';
 import { sendWelcomeEmail } from '../../services/emailService.js';
 import { isPayrollAdmin } from '../../utils/payrollAccess.js';
 import * as employeeService from '../employees/employee.service.js';
-import * as payrollRepository from '../payroll/payroll.repository.js';
+
+// A person's own records go with their account; any other record that names them blocks the delete.
+const OWN_RECORDS = {
+  Notification: 'recipient',
+  UserPreference: 'user',
+  LeaveBalance: 'employee',
+  EmployeeProfile: 'user',
+  EmployeeCompensation: 'employee',
+};
+
+// Every path in a schema that holds a user id, including inside arrays and sub-documents.
+// shortcut: ids kept in Mixed fields (e.g. quotation send attempts) aren't seen; give such fields a typed ref to count them.
+export const userRefPaths = (schema, prefix = '') => {
+  const paths = [];
+  schema.eachPath((path, type) => {
+    if ((type.options?.ref ?? type.caster?.options?.ref) === 'User') paths.push(prefix + path);
+    if (type.schema) paths.push(...userRefPaths(type.schema, `${prefix}${path}.`));
+  });
+  return paths;
+};
+
+// The kinds of record that still point at this user, in words: ['task', 'salary slip'].
+const linkedRecordTypes = async (userId) => {
+  const linked = await Promise.all(mongoose.modelNames().map(async (name) => {
+    const model = mongoose.model(name);
+    const paths = userRefPaths(model.schema).filter((path) => path !== OWN_RECORDS[name]);
+    if (!paths.length) return null;
+    return (await model.exists({ $or: paths.map((path) => ({ [path]: userId })) })) ? name : null;
+  }));
+  return linked.filter(Boolean).map((name) => name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
+};
 
 const EMPLOYMENT_FIELDS = ['designation', 'dateOfJoining', 'dateOfLeaving'];
 
@@ -135,6 +166,13 @@ export const updateUser = async (id, updateData, updatedBy) => {
   if (user.role === 'super_admin' && updateData.role && updateData.role !== 'super_admin') {
     throw ApiError.forbidden('The existing Super Admin role cannot be changed.');
   }
+  // Demoting or switching off your own account locks you out mid-session; another admin has to do it.
+  if (String(updatedBy?._id) === String(user._id)) {
+    if (updateData.role && updateData.role !== user.role) {
+      throw ApiError.forbidden("You can't change your own role. Ask another admin.");
+    }
+    if (updateData.isActive === false) throw ApiError.forbidden("You can't deactivate your own account.");
+  }
 
   const { userData, employmentData, compensationData } = splitEmploymentData(updateData);
   const hasCompensation = employeeService.hasCompensationPayload(compensationData);
@@ -177,11 +215,17 @@ export const deleteUser = async (id) => {
     throw ApiError.badRequest('Cannot delete super admin');
   }
 
-  if (await payrollRepository.existsSlipForEmployee(id)) {
-    throw ApiError.conflict('This user has payroll history. Deactivate the account instead of deleting it.');
+  // Deleting someone with history would leave tasks, leads, teams and attendance pointing at nobody.
+  const linked = await linkedRecordTypes(user._id);
+  if (linked.length) {
+    throw ApiError.conflict(
+      `${user.name} still has records in: ${linked.join(', ')}. Deactivate the account instead of deleting it.`,
+    );
   }
 
-  await employeeService.deleteEmploymentForUser(id);
+  await Promise.all(Object.entries(OWN_RECORDS).map(
+    ([name, field]) => mongoose.models[name]?.deleteMany({ [field]: user._id }),
+  ));
   await authRepository.deleteUserById(id);
 };
 

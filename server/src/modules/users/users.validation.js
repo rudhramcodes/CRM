@@ -4,6 +4,13 @@ import { LOCATIONS, ROLES_LIST } from '../../constants/index.js';
 // The client portal is gone: nobody can be given the client role any more (existing ones stay listable).
 const ASSIGNABLE_ROLES = ROLES_LIST.filter((r) => r !== 'client');
 
+// No coercion: an empty or garbled salary (null, '', NaN) must be refused, not saved as 0 over the real one.
+const salarySchema = z
+  .number({ invalid_type_error: 'Monthly gross salary must be a number' })
+  .finite()
+  .min(0, 'Monthly gross salary cannot be negative')
+  .optional();
+
 export const createUserSchema = z.object({
   name: z
     .string()
@@ -23,7 +30,7 @@ export const createUserSchema = z.object({
   designation: z.string().max(100).nullable().optional(),
   dateOfJoining: z.string().nullable().optional(),
   dateOfLeaving: z.string().nullable().optional(),
-  monthlyGrossSalary: z.coerce.number().min(0).optional(),
+  monthlyGrossSalary: salarySchema,
   salaryEffectiveFrom: z.string().nullable().optional(),
   bankName: z.string().max(100).nullable().optional(),
   bankAccountNumber: z.string().max(40).nullable().optional(),
@@ -44,7 +51,7 @@ export const updateUserSchema = z.object({
   designation: z.string().max(100).nullable().optional(),
   dateOfJoining: z.string().nullable().optional(),
   dateOfLeaving: z.string().nullable().optional(),
-  monthlyGrossSalary: z.coerce.number().min(0).optional(),
+  monthlyGrossSalary: salarySchema,
   salaryEffectiveFrom: z.string().nullable().optional(),
   bankName: z.string().max(100).nullable().optional(),
   bankAccountNumber: z.string().max(40).nullable().optional(),
