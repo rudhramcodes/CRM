@@ -73,7 +73,7 @@ export default function UserManagement() {
   const handleDelete = useCallback(async () => {
     if (!deleteTarget) return;
     try {
-      await deleteUser(deleteTarget).unwrap();
+      await deleteUser(deleteTarget._id).unwrap();
       toast.success('User deleted');
       setDeleteTarget(null);
     } catch (err) {
@@ -189,7 +189,7 @@ export default function UserManagement() {
                           </button>
                           {currentUser?.role === 'super_admin' && u.role !== 'super_admin' && (
                             <button type="button"
-                              onClick={() => setDeleteTarget(u._id)}
+                              onClick={() => setDeleteTarget(u)}
                               className="p-1.5 text-zinc-400 hover:text-red-600 transition-colors rounded"
                               title="Delete">
                               <Trash2 className="w-4 h-4" />
@@ -242,8 +242,8 @@ export default function UserManagement() {
         open={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
-        title="Delete User"
-        message="Are you sure you want to delete this user? Users with payroll history cannot be deleted."
+        title={`Delete ${deleteTarget?.name || 'user'}?`}
+        message={`The account ${deleteTarget?.email || ''} will be deleted. This can't be undone. Only accounts with no history can be deleted: anyone with tasks, leads, attendance, payroll or other records must be deactivated instead.`}
         confirmLabel="Delete"
         variant="danger"
       />
@@ -252,6 +252,10 @@ export default function UserManagement() {
 }
 
 function UserFormModal({ user, canManagePayroll, onClose, onSave }) {
+  const me = useSelector((state) => state.auth.user);
+  // Your own role is fixed (the server refuses it too): demoting yourself would lock you out mid-session.
+  const self = !!user && user._id === me?._id;
+  const [pending, setPending] = useState(null); // data waiting for "Remove admin rights?"
   const [form, setForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
@@ -302,13 +306,21 @@ function UserFormModal({ user, canManagePayroll, onClose, onSave }) {
     }
 
     if (isStaff && canManagePayroll) {
-      data.monthlyGrossSalary = form.monthlyGrossSalary === '' ? 0 : Number(form.monthlyGrossSalary);
+      // An empty box (or one the browser couldn't read as a number) leaves the saved salary alone instead of zeroing it.
+      if (form.monthlyGrossSalary !== '') data.monthlyGrossSalary = Number(form.monthlyGrossSalary);
       data.salaryEffectiveFrom = form.salaryEffectiveFrom || null;
       data.bankName = form.bankName.trim() || null;
       data.bankAccountNumber = form.bankAccountNumber.trim() || null;
       data.ifscCode = form.ifscCode.trim().toUpperCase() || null;
     }
 
+    // Taking admin rights away from another admin needs a second click.
+    if (user?.role === 'admin' && form.role !== 'admin') setPending(data);
+    else await save(data);
+  };
+
+  const save = async (data) => {
+    setPending(null);
     setSaving(true);
     try {
       await onSave(data);
@@ -358,10 +370,11 @@ function UserFormModal({ user, canManagePayroll, onClose, onSave }) {
             <Select value={form.role} onValueChange={(value) => update('role', value)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {(user?.role === 'super_admin' ? ROLES_LIST.filter((role) => role.value === 'super_admin') : CREATABLE_ROLES)
+                {(user?.role === 'super_admin' || self ? ROLES_LIST.filter((role) => role.value === user.role) : CREATABLE_ROLES)
                   .map((role) => <SelectItem key={role.value} value={role.value}>{role.label}</SelectItem>)}
               </SelectContent>
             </Select>
+            {self && user.role !== 'super_admin' && <p className="mt-1 text-xs text-zinc-400">You can&apos;t change your own role. Ask another admin.</p>}
           </div>
         </section>
 
@@ -443,6 +456,15 @@ function UserFormModal({ user, canManagePayroll, onClose, onSave }) {
           <Button type="submit" loading={saving}>{user ? 'Update' : 'Create User'}</Button>
         </div>
       </form>
+      <ConfirmDialog
+        open={!!pending}
+        onClose={() => setPending(null)}
+        onConfirm={() => save(pending)}
+        title="Remove admin rights?"
+        message={`${user?.name} will become ${ROLES_LIST.find((role) => role.value === form.role)?.label || form.role} and lose admin access straight away.`}
+        confirmLabel="Remove"
+        variant="danger"
+      />
     </Modal>
   );
 }

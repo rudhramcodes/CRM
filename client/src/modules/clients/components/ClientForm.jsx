@@ -5,14 +5,13 @@ import { z } from 'zod';
 import { isValidPhoneNumber } from 'libphonenumber-js';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Building2, User, Mail, CreditCard, Hash, MapPin } from 'lucide-react';
+import { Building2, User, Mail, CreditCard, Hash, MapPin } from 'lucide-react';
 import FormInput from '../../../components/forms/FormInput';
 import FormSelect from '../../../components/forms/FormSelect';
-import FormTextarea from '../../../components/forms/FormTextarea';
 import PhoneInput from '../../../components/forms/PhoneInput';
 import Button from '../../../components/ui/Button';
 import { CLIENT_STATUS, BRANDS } from '../../../constants';
-import { useCreateClientMutation, useUpdateClientMutation } from '../../../services/clientApi';
+import { useUpdateClientMutation } from '../../../services/clientApi';
 
 const clientFormSchema = z.object({
   brand: z.string().min(1, 'Please select a brand/venture'),
@@ -46,31 +45,9 @@ const clientFormSchema = z.object({
     })
     .optional(),
   status: z.string().optional(),
-  notes: z.string().optional(),
 });
 
 const getFormValues = (client) => {
-  if (!client) {
-    return {
-      brand: '',
-      companyName: '',
-      contactPerson: '',
-      email: '',
-      phone: '',
-      gstNumber: '',
-      panNumber: '',
-      address: {
-        street: '',
-        city: '',
-        state: '',
-        pincode: '',
-        country: 'India',
-      },
-      status: 'active',
-      notes: '',
-    };
-  }
-
   let street = '';
   let city = '';
   let state = '';
@@ -103,18 +80,16 @@ const getFormValues = (client) => {
       country,
     },
     status: client.status || 'active',
-    notes: '',
   };
 };
 
+// Edit only: clients are created from leads (a lead's client is activated when it is won).
 export default function ClientForm({ client, onSuccess, onCancel }) {
   const navigate = useNavigate();
-  const [createClient, { isLoading: isCreating }] = useCreateClientMutation();
   const [updateClient, { isLoading: isUpdating }] = useUpdateClientMutation();
 
-  const isEditing = !!client;
   // The venture is fixed at creation (the client ID is coded from it); only an old client without one picks it on edit.
-  const ventureFixed = isEditing && !!client.brand;
+  const ventureFixed = !!client.brand;
   const formValues = useMemo(() => getFormValues(client), [client]);
 
   const {
@@ -137,9 +112,9 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
 
   const onSubmit = async (data) => {
     try {
-      // Empty optionals are dropped on create, but sent as null on edit: JSON drops undefined, and the server keeps
+      // Empty optionals are sent as null: JSON drops undefined, and the server keeps
       // any field it doesn't receive, so a cleared phone, GST or PAN would stay.
-      const empty = isEditing ? null : undefined;
+      const empty = null;
       const payload = {
         brand: ventureFixed ? undefined : data.brand,
         companyName: data.companyName,
@@ -158,19 +133,9 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
         status: data.status || 'active',
       };
 
-      if (data.notes && !isEditing) {
-        payload.notes = data.notes;
-      }
-
-      if (isEditing) {
-        await updateClient({ id: client._id, ...payload }).unwrap();
-        toast.success('Client profile updated successfully');
-        onSuccess?.();
-      } else {
-        const created = await createClient(payload).unwrap();
-        toast.success('Client created successfully');
-        onSuccess ? onSuccess(created?.data?.client) : navigate('/clients');
-      }
+      await updateClient({ id: client._id, ...payload }).unwrap();
+      toast.success('Client profile updated successfully');
+      onSuccess?.();
     } catch (error) {
       // A deleted client still holds this GST number. The server sends its id only to super admins, who get Restore.
       const deletedId = error?.data?.errors?.[0]?.deletedClientId;
@@ -196,32 +161,8 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
     }
   };
 
-  const isStandalone = !onCancel && !client;
-
-  const content = (
+  return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      {/* Top Banner if Standalone */}
-      {isStandalone && (
-        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-primary-900 tracking-tight">
-              Create Client Account
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-500 mt-0.5">
-              Register a corporate or individual client profile with billing details
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate('/clients')}
-            className="inline-flex items-center self-start sm:self-auto gap-1.5 px-3 py-1.5 text-xs font-semibold text-zinc-500 hover:text-primary-900 bg-zinc-50 hover:bg-zinc-100 rounded-xl border border-zinc-200/80 transition-all cursor-pointer shadow-2xs active:scale-95"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Clients
-          </button>
-        </div>
-      )}
-
       {/* Primary Details Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
         {!ventureFixed && (
@@ -356,19 +297,6 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
         </div>
       </div>
 
-      {/* Initial Notes only for new clients */}
-      {!isEditing && (
-        <div className="pt-2">
-          <FormTextarea
-            label="Initial Account Notes"
-            placeholder="Add context on key stakeholders, deal origins, or billing agreements..."
-            error={errors.notes?.message}
-            rows={3}
-            {...register('notes')}
-          />
-        </div>
-      )}
-
       {/* Action Buttons */}
       <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-4 border-t border-zinc-100">
         {onCancel ? (
@@ -392,25 +320,13 @@ export default function ClientForm({ client, onSuccess, onCancel }) {
         )}
         <Button
           type="submit"
-          loading={isCreating || isUpdating}
+          loading={isUpdating}
           className="rounded-xl text-xs font-semibold px-6 py-2.5 sm:py-2 shadow-md shadow-primary-900/10"
         >
-          {isEditing ? 'Update Client Profile' : 'Create Client Account'}
+          Update Client Profile
         </Button>
       </div>
     </form>
   );
-
-  if (isStandalone) {
-    return (
-      <div className="max-w-3xl mx-auto py-2 sm:py-6 px-1 sm:px-0">
-        <div className="bg-white rounded-2xl border border-zinc-200/80 p-4 sm:p-8 shadow-[0_4px_24px_-6px_rgba(0,0,0,0.04)]">
-          {content}
-        </div>
-      </div>
-    );
-  }
-
-  return content;
 }
 

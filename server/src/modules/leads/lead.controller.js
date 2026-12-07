@@ -22,7 +22,7 @@ export const getById = async (req, res, next) => {
 
 export const create = async (req, res, next) => {
   try {
-    await leadService.assertPhoneFree(req.body.phone);
+    await leadService.assertPhoneFree(req.body.phone, req.body.brand || 'panigrahna');
     const lead = await leadService.createLead(req.body, req.user);
     ApiResponse.created(res, { lead }, 'Lead created successfully');
   } catch (error) {

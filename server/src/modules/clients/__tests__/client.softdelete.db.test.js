@@ -67,10 +67,11 @@ describe.skipIf(!up)('soft-deleting clients (database)', () => {
     const client = await mkClient({ clientId: 'RE-PG-2026-904', email: 'd@acme.test', gstNumber: '27AAAAA0000A1Z5' });
     await svc.remove(String(client._id), boss);
 
-    const err = await svc.create({ brand: 'panigrahna', companyName: 'Other', contactPerson: 'Ravi', email: 'r@x.test', gstNumber: '27AAAAA0000A1Z5' }, boss).catch((e) => e);
+    const other = await mkClient({ clientId: 'RE-PG-2026-907', email: 'r@x.test' });
+    const err = await svc.update(String(other._id), { gstNumber: '27AAAAA0000A1Z5' }, boss).catch((e) => e);
     expect(err.statusCode).toBe(409);
     expect(err.errors[0]).toMatchObject({ field: 'gstNumber', deletedClientId: String(client._id) });
-    const asAdmin = await svc.create({ brand: 'panigrahna', companyName: 'Other', contactPerson: 'Ravi', email: 'r@x.test', gstNumber: '27AAAAA0000A1Z5' }, admin).catch((e) => e);
+    const asAdmin = await svc.update(String(other._id), { gstNumber: '27AAAAA0000A1Z5' }, admin).catch((e) => e);
     expect(asAdmin.errors[0].deletedClientId).toBeUndefined();
 
     const back = await svc.restore(String(client._id));

@@ -20,15 +20,6 @@ export const getById = async (req, res, next) => {
   }
 };
 
-export const create = async (req, res, next) => {
-  try {
-    const client = await clientService.create(req.body, req.user);
-    ApiResponse.created(res, { client }, 'Client created successfully');
-  } catch (error) {
-    next(error);
-  }
-};
-
 export const convertFromLead = async (req, res, next) => {
   try {
     const client = await clientService.convertFromLead(req.params.leadId, req.user);

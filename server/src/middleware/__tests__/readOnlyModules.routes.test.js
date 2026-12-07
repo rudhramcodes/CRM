@@ -13,7 +13,7 @@ vi.mock('../../modules/leads/lead.controller.js', () => Object.fromEntries(
     .map((name) => [name, vi.fn((_req, res) => res.sendStatus(204))]),
 ));
 vi.mock('../../modules/clients/client.controller.js', () => Object.fromEntries(
-  ['stats', 'getMyProfile', 'list', 'getById', 'convertFromLead', 'create', 'update', 'remove', 'restore']
+  ['stats', 'getMyProfile', 'list', 'getById', 'convertFromLead', 'update', 'remove', 'restore']
     .map((name) => [name, vi.fn((_req, res) => res.sendStatus(204))]),
 ));
 
@@ -58,7 +58,6 @@ const writes = [
   ['leads', 'PATCH', '/bulk', { ids: ['record'], data: { status: 'contacted' } }],
   ['leads', 'DELETE', '/bulk', { ids: ['record'] }],
   ['leads', 'POST', '/import'],
-  ['clients', 'POST', '/', { brand: 'aghori', companyName: 'New Company', contactPerson: 'New Contact', email: 'new@example.test' }],
   ['clients', 'PATCH', '/record', { companyName: 'Edited Company' }],
   ['clients', 'DELETE', '/record'],
   ['clients', 'POST', '/convert/lead'],
@@ -206,12 +205,6 @@ describe('per-account read-only restrictions at the HTTP router boundary', () =>
     actor.readOnlyModules = ['clients'];
 
     expect((await request('GET', `/clients${path}`)).status).toBe(204);
-  });
-
-  it('preserves unrestricted employee client creation denial', async () => {
-    actor.role = 'employee';
-
-    expect((await request('POST', '/clients/', { body: writes[7][3] })).status).toBe(403);
   });
 });
 

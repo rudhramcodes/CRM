@@ -18,21 +18,22 @@ export const findById = async (id, isDeleted = false) => {
     .populate('convertedToClient', 'clientId companyName email phone status brand');
 };
 
-export const findByEmail = async (email) => {
-  // Keep deleted leads in the check — email has a unique index, so a hidden lead
+export const findByEmail = async (email, brand) => {
+  // Keep deleted leads in the check — email + venture has a unique index, so a hidden lead
   // still reserves it; letting this pass would surface an E11000 500 instead of a clean 409.
-  return Lead.findOne({ email });
+  return Lead.findOne({ email, brand });
 };
 
 // One key per real number (E.164, Indian by default): "098765 43210" and "+91 9876543210" are the same.
 export const phoneKey = (phone) => parsePhoneNumberFromString(String(phone || ''), 'IN')?.number || '';
 
 // Phones are stored as typed: narrow by the national digits in the database, then confirm the full number here.
-export const findByPhone = async (phone, excludeId) => {
+export const findByPhone = async (phone, brand, excludeId) => {
   const parsed = parsePhoneNumberFromString(String(phone || ''), 'IN');
   if (!parsed) return null;
   const candidates = await Lead.find({
     isDeleted: false,
+    brand,
     phone: new RegExp(`${parsed.nationalNumber.split('').join('\\D*')}\\D*$`),
     ...(excludeId && { _id: { $ne: excludeId } }),
   }).select('name phone');
@@ -41,7 +42,7 @@ export const findByPhone = async (phone, excludeId) => {
 
 export const findEmails = async (emails) => {
   if (!emails.length) return [];
-  return Lead.find({ email: { $in: emails } }, { email: 1 });
+  return Lead.find({ email: { $in: emails } }, { email: 1, brand: 1 });
 };
 
 // The list and the stats share one filter, so the stage counts always match the filtered list.

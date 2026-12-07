@@ -73,10 +73,11 @@ const parseDate = (value) => {
 };
 
 // Staff create and edit only: a repeat website inquiry must never be lost to this check.
-export const assertPhoneFree = async (phone, excludeId) => {
-  const other = await leadRepository.findByPhone(phone, excludeId);
+// Unique within a venture: the same person may be a lead of several ventures.
+export const assertPhoneFree = async (phone, brand, excludeId) => {
+  const other = await leadRepository.findByPhone(phone, brand, excludeId);
   if (other) {
-    const message = `${other.name} already has this phone number`;
+    const message = `A lead with this phone number already exists in this venture (${other.name})`;
     throw new ApiError(409, message, [{ field: 'phone', message }]);
   }
 };
@@ -85,7 +86,8 @@ export const assertPhoneFree = async (phone, excludeId) => {
 const isAdmin = (user) => [ROLES.SUPER_ADMIN, ROLES.ADMIN].includes(user?.role);
 
 export const createLead = async (data, user) => {
-  const existing = await leadRepository.findByEmail(data.email);
+  const brand = data.brand || 'panigrahna';
+  const existing = await leadRepository.findByEmail(data.email, brand);
   if (existing?.isDeleted) {
     // A deleted lead still holds its email (unique index); admins get its id so the apps can offer Restore.
     const message = 'A deleted lead has this email';
@@ -94,13 +96,11 @@ export const createLead = async (data, user) => {
     ]);
   }
   if (existing) {
-    throw ApiError.conflict('A lead with this email already exists');
+    throw ApiError.conflict('A lead with this email already exists in this venture');
   }
 
-  const brand = data.brand || 'panigrahna';
-
-  // Check if a client with this email already exists or generate new inactive client
-  let client = await clientRepository.findByEmail(data.email);
+  // Reuse this venture's client with this email, or create a new inactive one
+  let client = await clientRepository.findByEmail(data.email, brand);
   let clientId = client?.clientId || null;
 
   if (!client) {
@@ -118,7 +118,7 @@ export const createLead = async (data, user) => {
       });
     } catch (err) {
       if (err.code === 11000) {
-        client = await clientRepository.findByEmail(data.email);
+        client = await clientRepository.findByEmail(data.email, brand);
         if (client) {
           clientId = client.clientId;
         } else {
@@ -251,10 +251,13 @@ export const updateLead = async (id, data, user) => {
     throw ApiError.notFound('Lead not found');
   }
 
+  // Only an old lead without a venture may get one (checked below), so this is the venture it ends up in.
+  const brand = lead.brand || data.brand || 'panigrahna';
+
   if (data.email && data.email !== lead.email) {
-    const existing = await leadRepository.findByEmail(data.email);
+    const existing = await leadRepository.findByEmail(data.email, brand);
     if (existing && existing._id.toString() !== id) {
-      throw ApiError.conflict('A lead with this email already exists');
+      throw ApiError.conflict('A lead with this email already exists in this venture');
     }
   }
 
@@ -265,7 +268,7 @@ export const updateLead = async (id, data, user) => {
 
   // Checked only when the number changes, so leads that already share a phone stay editable.
   if (data.phone && leadRepository.phoneKey(data.phone) !== leadRepository.phoneKey(lead.phone)) {
-    await assertPhoneFree(data.phone, id);
+    await assertPhoneFree(data.phone, brand, id);
   }
 
   // Edit forms resend the current stage, so only a real move to won converts and announces it.
@@ -287,11 +290,10 @@ export const updateLead = async (id, data, user) => {
         client = await clientRepository.findById(lead.convertedToClient);
       }
       if (!client) {
-        client = await clientRepository.findByEmail(data.email || lead.email);
+        client = await clientRepository.findByEmail(data.email || lead.email, brand);
       }
 
       const clientEmail = data.email || lead.email;
-      const brand = lead.brand || 'panigrahna';
 
       if (client) {
         client.status = 'active';
@@ -319,7 +321,7 @@ export const updateLead = async (id, data, user) => {
           data.clientId = client.clientId;
         } catch (err) {
           if (err.code === 11000) {
-            client = await clientRepository.findByEmail(clientEmail);
+            client = await clientRepository.findByEmail(clientEmail, brand);
             if (client) {
               client.status = 'active';
               await client.save();
@@ -498,12 +500,12 @@ export const restoreLead = async (id, user) => {
     throw ApiError.notFound('Deleted lead not found');
   }
   // Deleted leads don't count for the duplicate-phone check, so another lead may have taken the number since.
-  await assertPhoneFree(lead.phone, lead._id);
+  const brand = lead.brand || 'panigrahna';
+  await assertPhoneFree(lead.phone, brand, lead._id);
   // Its unused client was removed on delete: give it one again, keeping the old client ID when it's still free.
   if (!lead.convertedToClient) {
-    let client = await clientRepository.findByEmail(lead.email);
+    let client = await clientRepository.findByEmail(lead.email, brand);
     if (!client) {
-      const brand = lead.brand || 'panigrahna';
       const base = {
         brand,
         companyName: lead.company || lead.name,
@@ -585,7 +587,9 @@ export const importLeads = async (file, user) => {
     .filter(Boolean)
     .map((e) => String(e).trim().toLowerCase());
   const existing = await leadRepository.findEmails(fileEmails);
-  const existingEmails = new Set(existing.map((l) => l.email.toLowerCase()));
+  // Email is unique per venture, so duplicates are keyed by email + venture.
+  const emailKey = (email, brand) => `${email}|${brand || 'panigrahna'}`;
+  const existingEmails = new Set(existing.map((l) => emailKey(l.email.toLowerCase(), l.brand)));
 
   const errors = [];
   const validLeads = [];
@@ -604,15 +608,17 @@ export const importLeads = async (file, user) => {
     const email = String(row.email ?? '').trim().toLowerCase();
     if (!email) return skip('Email is required');
     if (!EMAIL_RE.test(email)) return skip('Invalid email address');
-    if (seenEmails.has(email)) return skip('Duplicate email within the file');
-    if (existingEmails.has(email)) return skip('Email already exists in the CRM');
-    seenEmails.add(email);
-
-    const phone = String(row.phone ?? '').trim();
-    if (phone && !isValidPhone(phone)) return skip('Invalid phone number');
 
     const brand = normalizeEnum(row.brand, LEAD_BRANDS);
     if (brand === null) return skip(`Invalid brand. Allowed: ${LEAD_BRANDS.join(', ')}`);
+
+    const key = emailKey(email, brand);
+    if (seenEmails.has(key)) return skip('Duplicate email for this venture within the file');
+    if (existingEmails.has(key)) return skip('Email already exists in this venture');
+    seenEmails.add(key);
+
+    const phone = String(row.phone ?? '').trim();
+    if (phone && !isValidPhone(phone)) return skip('Invalid phone number');
 
     const source = normalizeEnum(row.source, LEAD_SOURCES);
     if (source === null) return skip(`Invalid source. Allowed: ${LEAD_SOURCES.join(', ')}`);
@@ -631,7 +637,7 @@ export const importLeads = async (file, user) => {
       email,
       phone: phone || null,
       company: String(row.company ?? '').trim() || null,
-      brand: brand || null,
+      brand: brand || 'panigrahna', // as createLead does, so the email + venture index sees the real venture
       source: source || 'other',
       status: status || LEAD_STATUS.NEW,
       notes: notes ? [{ text: notes, createdBy: user._id }] : [],
@@ -644,8 +650,8 @@ export const importLeads = async (file, user) => {
   let imported = 0;
   if (validLeads.length > 0) {
     for (const leadItem of validLeads) {
-      const b = leadItem.brand || 'panigrahna';
-      let client = await clientRepository.findByEmail(leadItem.email);
+      const b = leadItem.brand;
+      let client = await clientRepository.findByEmail(leadItem.email, b);
       let clientId;
       if (client) {
         clientId = client.clientId;
@@ -664,7 +670,7 @@ export const importLeads = async (file, user) => {
           });
         } catch (err) {
           if (err.code === 11000) {
-            client = await clientRepository.findByEmail(leadItem.email);
+            client = await clientRepository.findByEmail(leadItem.email, b);
             clientId = client?.clientId || null;
           }
         }

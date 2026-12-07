@@ -28,42 +28,6 @@ const addressSchema = z.preprocess((val) => {
 
 const BRANDS = ['panigrahna', 'aghori', 'house_of_joggi', 'damrru', 'tandavs', 'kapaalik', 'kalyannam'];
 
-export const createClientSchema = z.object({
-  brand: z.preprocess((v) => (v === '' || v === undefined ? undefined : v), z.enum(BRANDS, { required_error: 'Please select a brand/venture' })),
-  companyName: z
-    .string()
-    .min(2, 'Company name must be at least 2 characters')
-    .max(200, 'Company name must not exceed 200 characters'),
-  contactPerson: z
-    .string()
-    .min(2, 'Contact person name must be at least 2 characters')
-    .max(100, 'Contact person name must not exceed 100 characters'),
-  email: z.string().email('Invalid email address'),
-  phone: z
-    .string()
-    .refine((val) => !val || val === '' || isValidPhoneNumber(val.trim(), 'IN'), {
-      message: 'Invalid phone number for selected country',
-    })
-    .nullable()
-    .optional()
-    .or(z.literal('')),
-  gstNumber: z
-    .string()
-    .regex(/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/, 'Invalid GST number format')
-    .nullable()
-    .optional()
-    .or(z.literal('')),
-  panNumber: z
-    .string()
-    .regex(/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/, 'Invalid PAN number format')
-    .nullable()
-    .optional()
-    .or(z.literal('')),
-  address: addressSchema.optional(),
-  status: z.enum(['active', 'inactive']).optional(),
-  notes: z.string().optional(),
-});
-
 export const updateClientSchema = z.object({
   brand: z.preprocess((v) => (v === '' || v === undefined ? undefined : v), z.enum(BRANDS, { required_error: 'Please select a brand/venture' })).optional(),
   companyName: z

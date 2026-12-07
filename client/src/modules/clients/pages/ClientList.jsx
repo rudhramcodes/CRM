@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { setPageTitle } from '../../../app/store/uiSlice';
-import { Plus, UserCheck, UserX, Sparkles, Building2 } from 'lucide-react';
+import { UserCheck, UserX, Sparkles, Building2 } from 'lucide-react';
 import RefreshCwIcon from '../../../components/ui/RefreshCwIcon';
 import {
   useGetClientsQuery,
@@ -12,7 +12,6 @@ import {
 } from '../../../services/clientApi';
 import ClientTable from '../components/ClientTable';
 import ClientFilters from '../components/ClientFilters';
-import Button from '../../../components/ui/Button';
 import EmptyState from '../../../components/ui/EmptyState';
 import { StatCardSkeleton, TableSkeleton } from '../../../components/ui/Skeleton';
 import ConfirmDialog from '../../../components/ui/ConfirmDialog';
@@ -82,9 +81,9 @@ export default function ClientList() {
     });
   }, []);
 
-  const canCreate = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'team_lead'].includes(user.role);
+  const canWrite = canWriteModule(user, 'clients') && ['super_admin', 'admin', 'team_lead'].includes(user.role);
   // Deleted clients are read-only until restored from their detail page.
-  const canEdit = canCreate && !queryParams.deleted;
+  const canEdit = canWrite && !queryParams.deleted;
   const canDelete = canWriteModule(user, 'clients') && user.role === 'super_admin' && !queryParams.deleted;
   const isSuperAdmin = user?.role === 'super_admin';
 
@@ -203,17 +202,6 @@ export default function ClientList() {
           >
             <RefreshCwIcon className={`w-4 h-4 ${isFetchingClients ? 'animate-spin' : ''}`} />
           </button>
-
-          {/* Add Client CTA */}
-          {canCreate && (
-            <Button
-              onClick={() => navigate('/clients/new')}
-              className="rounded-xl text-xs font-semibold shadow-md shadow-primary-900/10 px-3 py-2"
-            >
-              <Plus className="w-4 h-4 mr-1" />
-              <span>Add Client</span>
-            </Button>
-          )}
         </div>
       </div>
 

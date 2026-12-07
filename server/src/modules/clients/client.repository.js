@@ -16,8 +16,9 @@ export const findById = async (id) => {
 };
 
 // Live clients only, so a new or won lead never attaches to a deleted client.
-export const findByEmail = async (email) => {
-  return Client.findOne({ email, ...NOT_DELETED });
+// A person can be a client of several ventures, one client (and client ID) in each.
+export const findByEmail = async (email, brand) => {
+  return Client.findOne({ email, brand, ...NOT_DELETED });
 };
 
 export const findOneByUser = async (userId) => {

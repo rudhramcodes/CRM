@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import Client from '../client.model.js';
 import User from '../../auth/auth.model.js';
-import { create, update } from '../client.service.js';
+import { update } from '../client.service.js';
 
 const mongoUri = process.env.CLIENT_CONTACTS_TEST_URI;
 describe.skipIf(!mongoUri)('companies sharing contact details', () => {
@@ -25,13 +25,10 @@ describe.skipIf(!mongoUri)('companies sharing contact details', () => {
     await mongoose.disconnect();
   });
 
-  it('creates separate companies with the same email and phone, and allows editing to a shared email', async () => {
-    const first = await create({ ...contact, companyName: 'Yashigroup' }, user);
-    first.user = user._id;
-    await first.save();
-    const second = await create({ ...contact, companyName: 'Yashvi Organics' }, user);
-    expect(String(second._id)).not.toBe(String(first._id));
-    expect(second.clientId).not.toBe(first.clientId);
+  // Clients come only from leads now; these two stand for companies created before that.
+  it('keeps separate companies with the same email and phone, and allows editing to a shared email', async () => {
+    const first = await Client.create({ ...contact, clientId: 'RE-AG-2026-801', companyName: 'Yashigroup', user: user._id, createdBy: user._id });
+    const second = await Client.create({ ...contact, clientId: 'RE-AG-2026-802', companyName: 'Yashvi Organics', createdBy: user._id });
     expect(second.user).toBeUndefined();
     expect(await Client.countDocuments({ email: contact.email, phone: contact.phone })).toBe(2);
     await update(second._id, { email: 'other@example.com' });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { clientsQuerySchema, createClientSchema, updateClientSchema } from '../client.validation.js';
+import { clientsQuerySchema, updateClientSchema } from '../client.validation.js';
 
-describe('createClientSchema & updateClientSchema phone validation', () => {
+describe('updateClientSchema phone validation', () => {
   it('accepts 9 digit South Africa phone numbers with country code (+27 747464738)', () => {
     const data = {
       brand: 'panigrahna',
@@ -10,7 +10,7 @@ describe('createClientSchema & updateClientSchema phone validation', () => {
       email: 'jane@acme.co.za',
       phone: '+27 747464738',
     };
-    const result = createClientSchema.safeParse(data);
+    const result = updateClientSchema.safeParse(data);
     expect(result.success).toBe(true);
   });
 
@@ -22,7 +22,7 @@ describe('createClientSchema & updateClientSchema phone validation', () => {
       email: 'jane@acme.co.za',
       phone: '+27 7474647380',
     };
-    const result = createClientSchema.safeParse(data);
+    const result = updateClientSchema.safeParse(data);
     expect(result.success).toBe(false);
   });
 
@@ -34,7 +34,7 @@ describe('createClientSchema & updateClientSchema phone validation', () => {
       email: 'john@acme.in',
       phone: '+91 9876543210',
     };
-    const result = createClientSchema.safeParse(data);
+    const result = updateClientSchema.safeParse(data);
     expect(result.success).toBe(true);
   });
 
@@ -46,7 +46,7 @@ describe('createClientSchema & updateClientSchema phone validation', () => {
       email: 'jane@acme.co.za',
       phone: '+27 1234',
     };
-    const result = createClientSchema.safeParse(data);
+    const result = updateClientSchema.safeParse(data);
     expect(result.success).toBe(false);
   });
 
@@ -58,7 +58,7 @@ describe('createClientSchema & updateClientSchema phone validation', () => {
       email: 'jane@acme.co.za',
       phone: '',
     };
-    const result = createClientSchema.safeParse(data);
+    const result = updateClientSchema.safeParse(data);
     expect(result.success).toBe(true);
   });
 

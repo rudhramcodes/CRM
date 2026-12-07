@@ -187,10 +187,13 @@ export const PERMISSIONS = {
 
 export const ROLE_PERMISSIONS = {
   [ROLES.SUPER_ADMIN]: Object.values(PERMISSIONS),
+  // The Users rows mirror users.routes.js, which decides by role (these lists are shown on the Role access screen, not checked):
+  // every staff role can look people up, admins create, edit and change roles, only the Super Admin deletes.
   [ROLES.ADMIN]: [
     PERMISSIONS.USERS_READ,
     PERMISSIONS.USERS_CREATE,
     PERMISSIONS.USERS_UPDATE,
+    PERMISSIONS.USERS_MANAGE_ROLES,
     PERMISSIONS.LEADS_READ,
     PERMISSIONS.LEADS_CREATE,
     PERMISSIONS.LEADS_UPDATE,
@@ -252,6 +255,7 @@ export const ROLE_PERMISSIONS = {
     PERMISSIONS.REPORTS_READ,
   ],
   [ROLES.EMPLOYEE]: [
+    PERMISSIONS.USERS_READ,
     PERMISSIONS.LEADS_READ,
     PERMISSIONS.LEADS_CREATE,
     PERMISSIONS.CLIENTS_READ,

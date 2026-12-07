@@ -35,7 +35,6 @@ const leadSchema = new mongoose.Schema(
     email: {
       type: String,
       required: [true, 'Email is required'],
-      unique: true,
       trim: true,
       lowercase: true,
     },
@@ -115,6 +114,8 @@ const leadSchema = new mongoose.Schema(
   },
 );
 
+// One lead per email in each venture: the same person can be a lead (and client) of several ventures.
+leadSchema.index({ email: 1, brand: 1 }, { unique: true });
 leadSchema.index({ clientId: 1 });
 leadSchema.index({ phone: 1 });
 leadSchema.index({ status: 1 });
