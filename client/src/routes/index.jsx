@@ -17,7 +17,6 @@ import LeadDetail from '../modules/leads/pages/LeadDetail';
 import LeadForm from '../modules/leads/components/LeadForm';
 import ClientList from '../modules/clients/pages/ClientList';
 import ClientDetail from '../modules/clients/pages/ClientDetail';
-import ClientForm from '../modules/clients/components/ClientForm';
 import MeetingList from '../modules/meetings/pages/MeetingList';
 import MeetingDetail from '../modules/meetings/pages/MeetingDetail';
 import ProjectList from '../modules/projects/pages/ProjectList';
@@ -93,7 +92,6 @@ const router = createBrowserRouter([
       { path: 'leads/new', element: <ProtectedRoute requiredRoles={['super_admin', 'admin', 'team_lead']} requiredWriteModule="leads"><LeadForm /></ProtectedRoute> },
       { path: 'leads/:id', element: <ProtectedRoute requiredRoles={['super_admin', 'admin', 'team_lead', 'employee']} requiredEmployeeGrant="leads"><LeadDetail /></ProtectedRoute> },
       { path: 'clients', element: <ProtectedRoute requiredRoles={['super_admin', 'admin', 'team_lead', 'employee']} requiredEmployeeGrant="clients"><ClientList /></ProtectedRoute> },
-      { path: 'clients/new', element: <ProtectedRoute requiredRoles={['super_admin', 'admin', 'team_lead']} requiredWriteModule="clients"><ClientForm /></ProtectedRoute> },
       { path: 'clients/:id', element: <ProtectedRoute requiredRoles={['super_admin', 'admin', 'team_lead', 'employee']} requiredEmployeeGrant="clients"><ClientDetail /></ProtectedRoute> },
       { path: 'meetings', element: <ProtectedRoute requiredRoles={['super_admin', 'admin', 'team_lead', 'employee']}><MeetingList /></ProtectedRoute> },
       { path: 'meetings/:id', element: <ProtectedRoute requiredRoles={['super_admin', 'admin', 'team_lead', 'employee']}><MeetingDetail /></ProtectedRoute> },

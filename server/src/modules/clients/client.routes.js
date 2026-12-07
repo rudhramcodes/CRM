@@ -6,7 +6,6 @@ import { requireEmployeeGrant, restrictReadOnlyModule } from '../../middleware/r
 import { attachClientProfile } from '../../middleware/clientPortal.js';
 import { ROLES } from '../../constants/index.js';
 import {
-  createClientSchema,
   updateClientSchema,
   clientsQuerySchema,
 } from './client.validation.js';
@@ -44,13 +43,6 @@ router.post(
   '/convert/:leadId',
   authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
   clientController.convertFromLead,
-);
-
-router.post(
-  '/',
-  authorize(ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.TEAM_LEAD),
-  validate(createClientSchema),
-  clientController.create,
 );
 
 router.patch(

@@ -64,11 +64,12 @@ describe('restoring a lead whose client was removed', () => {
   it('reuses a client that already has the email', async () => {
     const l = deleted();
     vi.spyOn(leadRepository, 'findById').mockResolvedValue(l);
-    vi.spyOn(clientRepository, 'findByEmail').mockResolvedValue({ _id: 'c5', clientId: 'RE-AG-2026-002' });
+    const find = vi.spyOn(clientRepository, 'findByEmail').mockResolvedValue({ _id: 'c5', clientId: 'RE-AG-2026-002' });
     const create = vi.spyOn(clientRepository, 'create');
 
     await restoreLead('l1', { _id: 'u1' });
 
+    expect(find).toHaveBeenCalledWith('a@b.test', 'aghori'); // only this venture's client
     expect(create).not.toHaveBeenCalled();
     expect(l).toMatchObject({ convertedToClient: 'c5', clientId: 'RE-AG-2026-002' });
   });

@@ -25,41 +25,7 @@ const assertGstFree = async (gstNumber, user) => {
   throw ApiError.conflict('A client with this GST number already exists');
 };
 
-export const create = async (data, user) => {
-  await assertGstFree(data.gstNumber, user);
-
-  const clientId = await generateClientId(data.brand);
-
-  const payload = {
-    clientId,
-    brand: data.brand,
-    companyName: data.companyName,
-    contactPerson: data.contactPerson,
-    email: data.email,
-    phone: data.phone || null,
-    gstNumber: data.gstNumber || null,
-    panNumber: data.panNumber || null,
-    address: data.address || {},
-    status: data.status || 'active',
-    createdBy: user._id,
-  };
-
-  if (data.notes) {
-    payload.notes = [{ text: data.notes, createdBy: user._id }];
-  }
-
-  const client = await clientRepository.create(payload);
-
-  sendClientOnboardingEmail(data.email, {
-    clientName: data.contactPerson,
-    companyName: data.companyName,
-    clientId: client.clientId,
-    brand: data.brand,
-  }).catch((err) => logger.error(`[create-client] Welcome email failed: ${err.message}`));
-
-  return client;
-};
-
+// No direct create: every client comes from a lead (created with it, activated when the lead is won).
 export const convertFromLead = async (leadId, user) => {
   const lead = await leadRepository.findById(leadId);
   if (!lead) {

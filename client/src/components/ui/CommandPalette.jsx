@@ -50,7 +50,6 @@ const ALL_COMMANDS = [
   { id: 'settings', title: 'Workspace Settings', category: 'Administration', path: '/settings', icon: Settings, roles: ['super_admin', 'admin', 'team_lead', 'employee'] },
   // Quick Actions
   { id: 'action-lead', title: 'Create New Lead', category: 'Quick Actions', path: '/leads/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'team_lead'], badge: 'Action' },
-  { id: 'action-client', title: 'Add New Client', category: 'Quick Actions', path: '/clients/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'team_lead'], badge: 'Action' },
   { id: 'action-invoice', title: 'Generate New Invoice', category: 'Quick Actions', path: '/invoices/new', icon: PlusCircle, roles: ['super_admin', 'admin'], badge: 'Action' },
   { id: 'action-quotation', title: 'Create New Quotation', category: 'Quick Actions', path: '/quotations/new', icon: PlusCircle, roles: ['super_admin', 'admin'], badge: 'Action' },
   { id: 'action-freelancer', title: 'Add New Freelancer', category: 'Quick Actions', path: '/freelancers/new', icon: PlusCircle, roles: ['super_admin', 'admin', 'team_lead'], badge: 'Action' },

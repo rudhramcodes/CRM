@@ -18,7 +18,8 @@
     "quotation:backfill-revisions": "node scripts/backfillQuotationRevisions.mjs",
     "check:payroll": "node scripts/checkPayroll.mjs",
     "attendance:backfill-short-days": "node scripts/backfillShortDays.mjs",
-    "users:rename-location": "node scripts/renameUserLocation.mjs"
+    "users:rename-location": "node scripts/renameUserLocation.mjs",
+    "leads:email-per-venture": "node scripts/leadEmailPerVenture.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

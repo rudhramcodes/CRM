@@ -37,7 +37,7 @@ export default function Header({ onMobileMenuOpen }) {
         : location.pathname.startsWith('/leads')
           ? (location.pathname === '/leads' ? 'Leads Pipeline' : location.pathname === '/leads/new' ? 'New Lead' : 'Lead Detail')
           : location.pathname.startsWith('/clients')
-            ? (location.pathname === '/clients' ? 'Clients Directory' : location.pathname === '/clients/new' ? 'New Client' : 'Client Detail')
+            ? (location.pathname === '/clients' ? 'Clients Directory' : 'Client Detail')
             : location.pathname.startsWith('/meetings')
               ? (location.pathname === '/meetings' ? 'Meetings & Calendar' : 'Meeting Detail')
               : location.pathname.startsWith('/projects')
