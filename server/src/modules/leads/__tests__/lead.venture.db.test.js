@@ -1,9 +1,10 @@
 // Email and phone are unique per venture: the same person can be a lead, and a client, of several ventures.
 // Runs against a throwaway local MongoDB database (skipped when none is running).
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 import mongoose from 'mongoose';
 import Lead from '../lead.model.js';
 import Client from '../../clients/client.model.js';
+import * as leadRepository from '../lead.repository.js';
 import { assertPhoneFree, createLead } from '../lead.service.js';
 
 const dbName = `crm_test_lead_venture_${Date.now()}`;
@@ -39,5 +40,15 @@ describe.skipIf(!up)('lead uniqueness per venture (database)', () => {
     await expect(createLead(lead('aghori'), user)).rejects.toMatchObject({ statusCode: 409 });
     await expect(assertPhoneFree('+91 98765 43210', 'aghori')).rejects.toMatchObject({ statusCode: 409 });
     await expect(Lead.create({ ...lead('aghori'), createdBy: user._id })).rejects.toMatchObject({ code: 11000 });
+  });
+
+  it('undoes the new client and gives its number back when the lead save fails', async () => {
+    const before = await Client.countDocuments();
+    vi.spyOn(leadRepository, 'create').mockRejectedValueOnce(new Error('save failed'));
+    await expect(createLead({ ...lead('damrru'), email: 'fail@acme.test' }, user)).rejects.toThrow('save failed');
+    expect(await Client.countDocuments()).toBe(before);
+
+    const next = await createLead({ ...lead('damrru'), email: 'ok@acme.test' }, user);
+    expect(next.clientId).toMatch(/-001$/); // the failed attempt's number, not 002
   });
 });
