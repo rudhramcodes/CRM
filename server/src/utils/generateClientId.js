@@ -36,4 +36,13 @@ const generateClientId = async (brand) => {
   return `${prefix}${String(seq).padStart(3, '0')}`;
 };
 
+// Gives a number back when nothing kept it (the save failed, or the unused client was erased), so IDs stay
+// gap-free. Only the latest number goes back: if a later one was handed out meanwhile, this changes nothing.
+export const releaseClientId = async (clientId) => {
+  if (!clientId) return;
+  const cut = clientId.lastIndexOf('-') + 1;
+  const value = Number(clientId.slice(cut));
+  await Counter.updateOne({ key: `clientId:${clientId.slice(0, cut)}`, value }, { $inc: { value: -1 } });
+};
+
 export default generateClientId;

@@ -9,7 +9,7 @@ import Payment from '../payments/payment.model.js';
 import Project from '../projects/project.model.js';
 import Quotation from '../quotations/quotation.model.js';
 import * as notificationService from '../notifications/notification.service.js';
-import generateClientId from '../../utils/generateClientId.js';
+import generateClientId, { releaseClientId } from '../../utils/generateClientId.js';
 import * as XLSX from 'xlsx';
 import { LEAD_STATUS, LEAD_BRANDS, ROLES } from '../../constants/index.js';
 import { sendClientOnboardingEmail, sendNewLeadEmail } from '../../services/emailService.js';
@@ -102,6 +102,7 @@ export const createLead = async (data, user) => {
   // Reuse this venture's client with this email, or create a new inactive one
   let client = await clientRepository.findByEmail(data.email, brand);
   let clientId = client?.clientId || null;
+  let madeClient = false; // this call created the client, so a failed lead save must undo it
 
   if (!client) {
     try {
@@ -116,6 +117,7 @@ export const createLead = async (data, user) => {
         status: 'inactive',
         createdBy: user._id,
       });
+      madeClient = true;
     } catch (err) {
       if (err.code === 11000) {
         client = await clientRepository.findByEmail(data.email, brand);
@@ -133,9 +135,11 @@ export const createLead = async (data, user) => {
             status: 'inactive',
             createdBy: user._id,
           });
+          madeClient = true;
         }
       } else {
         logger.error(`[lead-create] Failed to create initial inactive client: ${err.message}`);
+        await releaseClientId(clientId).catch(() => {});
         throw err;
       }
     }
@@ -161,7 +165,14 @@ export const createLead = async (data, user) => {
     leadData.followUpDate = new Date(data.followUpDate);
   }
 
-  const lead = await leadRepository.create(leadData);
+  const lead = await leadRepository.create(leadData).catch(async (err) => {
+    if (madeClient) {
+      await clientRepository.hardDeleteById(client._id)
+        .then(() => releaseClientId(clientId))
+        .catch((e) => logger.warn(`[lead-create] Undoing the new client failed: ${e.message}`));
+    }
+    throw err;
+  });
 
   // Link client back to lead if not already set
   if (client && !client.convertedFrom) {
@@ -489,6 +500,7 @@ export const removeUnusedClient = async (lead) => {
     const used = await Promise.all(CLIENT_USERS.map((Model) => Model.exists({ client: client._id })));
     if (used.some(Boolean)) return;
     await clientRepository.hardDeleteById(client._id); // nothing links to it, so erase rather than soft-delete
+    await releaseClientId(client.clientId);
   } catch (err) {
     logger.warn(`[lead-delete] Removing unused client failed: ${err.message}`);
   }

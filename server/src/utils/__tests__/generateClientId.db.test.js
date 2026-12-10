@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import mongoose from 'mongoose';
 import Client from '../../modules/clients/client.model.js';
 import { Counter } from '../../modules/employees/employee.model.js';
-import generateClientId from '../generateClientId.js';
+import generateClientId, { releaseClientId } from '../generateClientId.js';
 
 const dbName = `crm_test_client_id_${Date.now()}`;
 let up = false;
@@ -49,5 +49,15 @@ describe.skipIf(!up)('generateClientId (database)', () => {
   it('keeps a separate sequence per venture', async () => {
     expect(await generateClientId('tandavs')).toBe(`RE-TD-${year}-001`);
     expect(await generateClientId('kalyannam')).toBe(`RE-KL-${year}-001`);
+  });
+
+  it('gives back an unkept number only while it is still the latest', async () => {
+    const first = await generateClientId('house_of_joggi');
+    await releaseClientId(first);
+    expect(await generateClientId('house_of_joggi')).toBe(first); // reused, no gap
+
+    await generateClientId('house_of_joggi');
+    await releaseClientId(first); // a later number is out: giving this one back would repeat it
+    expect(await generateClientId('house_of_joggi')).toBe(`RE-HG-${year}-003`);
   });
 });
