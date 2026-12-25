@@ -2,9 +2,8 @@
 
 This puts the MCP server at `https://mcp.rudhramgroup.com/mcp`, next to the CRM on the same VPS.
 
-```
-Claude ──https:443──> Nginx ──127.0.0.1:3100──> MCP server ──127.0.0.1:3001──> CRM API
-```
+Claude reaches Nginx over HTTPS (port 443), Nginx passes it to the MCP server (port 3100), and that calls the CRM API
+(port 3001). Only Nginx is open to the internet.
 
 - Run the commands **on the VPS as root**, one block at a time, unless a step says "on your Mac".
 - After each block, compare the result with **Expect**. If it differs, stop there.
@@ -12,12 +11,6 @@ Claude ──https:443──> Nginx ──127.0.0.1:3100──> MCP server ─�
   because the CRM's deploy resets `/root/crm` every time `main` changes.
 
 ## 1. Before you start
-
-**On your Mac**, put the branch on GitHub. Only `main` deploys the CRM, so this deploys nothing:
-
-```bash
-cd /Users/faizalshaikh/Desktop/Faizal/CRM && git push -u origin feat/mcp-server
-```
 
 **In your domain's DNS settings**, add an `A` record: name `mcp`, value = the VPS's IP address.
 On Cloudflare, set it to "DNS only" (grey cloud).
@@ -62,8 +55,7 @@ systemctl is-enabled pm2-root
 
 ```bash
 cd /root/crm
-git fetch origin feat/mcp-server:refs/remotes/origin/feat/mcp-server
-git worktree add --detach /opt/crm-mcp origin/feat/mcp-server
+git worktree add --detach /opt/crm-mcp origin/main
 cd /opt/crm-mcp/mcp-server
 npm ci --omit=dev
 ```
@@ -285,17 +277,15 @@ pm2 restart crm-mcp
 grep -h '"tool"' /root/.pm2/logs/crm-mcp-out.log | tail -20
 ```
 
-**Update to a newer version** (push it from your Mac first). Note the commit the first line prints, for a rollback:
+**Update to a newer version**, after it is merged into `main`. Merging redeploys and restarts the CRM, as always, but the
+MCP server changes only when you run this. Note the commit the first line prints, for a rollback:
 
 ```bash
 cd /opt/crm-mcp && git rev-parse --short HEAD
-git fetch origin feat/mcp-server:refs/remotes/origin/feat/mcp-server
-git checkout --detach origin/feat/mcp-server
+git fetch origin main
+git checkout --detach origin/main
 cd mcp-server && npm ci --omit=dev && pm2 restart crm-mcp
 ```
-
-Once the branch is merged into `main`, use `main` in place of `feat/mcp-server`. Merging also redeploys and restarts the
-CRM, as any change to `main` does, but it does not update the MCP server.
 
 ## 10. Roll back
 
