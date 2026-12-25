@@ -2,8 +2,8 @@
 
 This puts the MCP server at `https://mcp.rudhramgroup.com/mcp`, next to the CRM on the same VPS.
 
-Claude reaches Nginx over HTTPS (port 443), Nginx passes it to the MCP server (port 3100), and that calls the CRM API
-(port 3001). Only Nginx is open to the internet.
+Claude reaches Caddy over HTTPS (port 443), Caddy passes it to the MCP server (port 3100), and that calls the CRM API
+(port 3001). Caddy is the web server this VPS already uses, so there is no Nginx here: it would need the same ports.
 
 - Run the commands **on the VPS as root**, one block at a time, unless a step says "on your Mac".
 - After each block, compare the result with **Expect**. If it differs, stop there.
@@ -39,17 +39,19 @@ ss -ltnp | grep -E ':(80|443|3100) '
 getent ahostsv4 mcp.rudhramgroup.com
 readlink -f "$(command -v node)" "$(command -v pm2)"
 systemctl is-enabled pm2-root
+ps -o args= -C caddy
 ```
 
 **Expect**, in order:
 
 1. `v20.12` or newer.
 2. `"message":"CRM API is running"`. Anything else means the CRM is on another port.
-3. `nginx` on ports 80 and 443, and nothing on 3100. If another program owns 80 or 443, this guide's Nginx steps
-   don't fit: stop.
+3. `caddy` on ports 80 and 443, and nothing on 3100.
 4. The VPS's IP address. DNS can take an hour.
 5. Two paths. If either starts with `/root/`, read the note in step 4.
 6. `enabled`. Anything else is fixed in step 5.
+7. A line with `--config /etc/caddy/Caddyfile`. If the path is different, use yours in steps 6 and 10. If there is no
+   such file at all, stop: step 6 doesn't fit.
 
 ## 2. Install
 
@@ -139,68 +141,57 @@ pm2 startup systemd
 The VPS asks for a restart. Do it at a quiet time, because the CRM goes down with it for a minute or two. Then run
 `pm2 list` again and **expect** every app `online`.
 
-## 6. Certificate and Nginx
+## 6. HTTPS with Caddy
+
+The DNS record must work first: `getent ahostsv4 mcp.rudhramgroup.com` has to print the VPS's IP address. Caddy asks for
+the certificate as soon as it knows the name, and too many failed tries get blocked for a while.
+
+Keep a copy of the current settings, then add the new site at the end. The other sites are not changed:
 
 ```bash
-apt install -y certbot python3-certbot-nginx
-certbot certonly --nginx -d mcp.rudhramgroup.com --deploy-hook "systemctl reload nginx"
-```
+cp -p /etc/caddy/Caddyfile /etc/caddy/Caddyfile.before-mcp
+cat >> /etc/caddy/Caddyfile <<'EOF'
 
-**Expect** `Successfully received certificate`. It renews itself, and the hook makes Nginx load the new one.
+mcp.rudhramgroup.com {
+	request_body {
+		max_size 128KB
+	}
 
-```bash
-cat > /etc/nginx/sites-available/crm-mcp <<'EOF'
-server {
-    listen 80;
-    listen [::]:80;
-    server_name mcp.rudhramgroup.com;
-    return 301 https://$host$request_uri;
-}
+	@mcp path /mcp /health
+	handle @mcp {
+		reverse_proxy 127.0.0.1:3100 {
+			flush_interval -1
+		}
+	}
 
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    server_name mcp.rudhramgroup.com;
-
-    ssl_certificate     /etc/letsencrypt/live/mcp.rudhramgroup.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/mcp.rudhramgroup.com/privkey.pem;
-    ssl_protocols       TLSv1.2 TLSv1.3;
-
-    client_max_body_size 128k;
-
-    location = /mcp {
-        proxy_pass http://127.0.0.1:3100;
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $remote_addr;
-        proxy_buffering off;
-        proxy_read_timeout 90s;
-    }
-
-    location = /health {
-        proxy_pass http://127.0.0.1:3100;
-        proxy_set_header Host $host;
-    }
-
-    location / {
-        return 404;
-    }
+	handle {
+		respond 404
+	}
 }
 EOF
-ln -s /etc/nginx/sites-available/crm-mcp /etc/nginx/sites-enabled/crm-mcp
-nginx -t
+caddy validate --config /etc/caddy/Caddyfile
 ```
 
-**Expect** `test is successful`. **If it fails, don't reload.** Undo with `rm /etc/nginx/sites-enabled/crm-mcp`; your
-other sites keep running as they were.
+`flush_interval -1` is Caddy's way to turn response buffering off.
+
+**Expect** `Valid configuration` at the end. **If not, don't reload.** Put the copy back, and nothing has changed:
 
 ```bash
-systemctl reload nginx
-certbot renew --dry-run --cert-name mcp.rudhramgroup.com
+cp -p /etc/caddy/Caddyfile.before-mcp /etc/caddy/Caddyfile
 ```
 
-**Expect** `all simulated renewals succeeded`.
+If it is valid, load it. This doesn't interrupt the other sites:
+
+```bash
+systemctl reload caddy
+sleep 20
+echo | openssl s_client -connect mcp.rudhramgroup.com:443 -servername mcp.rudhramgroup.com 2>/dev/null | openssl x509 -noout -issuer -enddate
+```
+
+**Expect** an issuer with `Let's Encrypt` and a date about three months ahead. Caddy renews it by itself, so there is no
+Certbot to install. If nothing prints, wait a minute, then look at `journalctl -u caddy -n 30 --no-pager`.
+
+Open the CRM in a browser too, to see that it still works.
 
 ## 7. Check that it works
 
@@ -308,11 +299,14 @@ cd mcp-server && npm ci --omit=dev && pm2 restart crm-mcp
 
 ```bash
 pm2 delete crm-mcp && pm2 save
-rm /etc/nginx/sites-enabled/crm-mcp /etc/nginx/sites-available/crm-mcp
-nginx -t && systemctl reload nginx
-certbot delete --cert-name mcp.rudhramgroup.com
 git -C /root/crm worktree remove --force /opt/crm-mcp
 userdel crm-mcp
+```
+
+In `/etc/caddy/Caddyfile`, delete the whole `mcp.rudhramgroup.com { ... }` block, then:
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
 ```
 
 Then deactivate the service account in the CRM and delete the `mcp` DNS record.

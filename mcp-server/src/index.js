@@ -31,7 +31,7 @@ const app = createApp({
   publicHost: PUBLIC_HOST,
 });
 
-// Localhost only: the outside world comes in through Nginx.
+// Localhost only: the outside world comes in through Caddy.
 app.listen(Number(PORT), '127.0.0.1', (err) => {
   if (err) {
     console.error(`Could not start: ${err.message}`);
