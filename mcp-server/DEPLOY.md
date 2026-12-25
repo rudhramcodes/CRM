@@ -237,6 +237,8 @@ curl -m 5 http://YOUR_VPS_IP:3100/health
 3. For sign-in choose **API key**, paste your own key, and under **Send as** choose **Authorization: Bearer**.
    If there is no **API key** choice, choose **No sign-in**, open **Request headers**, pick `authorization`, and enter
    `Bearer ` (with the space) followed by your key.
+   Don't leave it on **OAuth**: this server has no login page, so Claude then says "Couldn't reach" it. The sign-in
+   can't be changed later, so remove the connector and add it again.
 4. Click **Add**. On the connector's page, set `create_lead` and `update_lead_status` to ask for approval.
 5. In a chat, turn the connector on with **+** > **Connectors**, and ask "Show me the newest leads".
 
