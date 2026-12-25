@@ -39,6 +39,10 @@ export function createCrm({ url, email, password }) {
       console.error(`CRM login failed (${status})`);
       throw new CrmError("This server couldn't log in to the CRM. Ask an admin to check its service account.");
     }
+    if (['super_admin', 'admin'].includes(json.data.user.role)) {
+      console.error('CRM_EMAIL is an admin account. Use a separate service account with the HR role.');
+      throw new CrmError("This server's CRM account isn't allowed here. Ask an admin to check its service account.");
+    }
     return json.data.accessToken;
   };
 

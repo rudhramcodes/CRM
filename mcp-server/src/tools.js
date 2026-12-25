@@ -48,12 +48,20 @@ const toLead = (l) => ({
 
 const toPage = ({ page, pages, total }) => ({ page, pages, total });
 
-export function registerTools(server, { crm, leadOwnerEmail }) {
+export function registerTools(server, { crm, leadOwnerEmail, caller }) {
   const tool = (name, config, run) =>
     server.registerTool(name, config, async (args) => {
+      // Who, what and which record: never names, emails, phones or notes.
+      const logWrite = (result, recordId = null) => {
+        if (config.annotations.readOnlyHint) return;
+        console.log(JSON.stringify({ time: new Date().toISOString(), caller, tool: name, recordId, result }));
+      };
       try {
-        return { content: [{ type: 'text', text: JSON.stringify(await run(args)) }] };
+        const output = await run(args);
+        logWrite('ok', output.id);
+        return { content: [{ type: 'text', text: JSON.stringify(output) }] };
       } catch (err) {
+        logWrite('failed', args.id);
         if (!(err instanceof CrmError)) console.error(`${name} failed:`, err);
         const text = err instanceof CrmError ? err.message : 'Something went wrong in the CRM MCP server.';
         return { content: [{ type: 'text', text }], isError: true };
