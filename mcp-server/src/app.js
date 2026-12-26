@@ -44,7 +44,7 @@ export function createApp({ crm, leadOwnerEmail, keys, publicHost }) {
     allowedOrigins: [...localhostAllowedOrigins(), 'claude.ai'],
   });
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback'); // Nginx runs on this machine; without this every caller shares its IP
+  app.set('trust proxy', 'loopback'); // Caddy runs on this machine; without this every caller shares its IP
 
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
